@@ -100,7 +100,7 @@ def main():
     out = Path(a.out).resolve()
     if out.exists() and any(out.iterdir()):
         sys.exit(f"目录非空：{out}")
-    shutil.copytree(TEMPLATE, out, dirs_exist_ok=True, ignore=shutil.ignore_patterns("showcase.html", "showcase.js", "__pycache__"))
+    shutil.copytree(TEMPLATE, out, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
     sub = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", a.subtitle)
     rep = {"{{TITLE}}": a.title, "{{SUBTITLE}}": sub, "{{SHORT}}": a.short or a.title, "{{AUTHOR}}": a.author,
            "{{AFFILIATION}}": a.affiliation, "{{DATE}}": a.date}

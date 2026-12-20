@@ -87,7 +87,6 @@ description: 制作 HTML 演示文稿（16:9 静态网页幻灯片，离线可�
 | [references/reveal-and-interaction.md](references/reveal-and-interaction.md) | 设计逐步出现、交互演示、封面动画时 |
 | [references/figures.md](references/figures.md) | 画图时（含 `DeckPlot` API） |
 | [references/speaker-notes.md](references/speaker-notes.md) | 写或重写备注时 |
-| `template/showcase.html` | 想看某个组件的实际效果时（截图查看） |
 
 ## 参考课件
 
@@ -100,7 +99,7 @@ html-ppt-scorpio/
 ├── SKILL.md
 ├── references/          规范与写法（按需读取）
 ├── scripts/             新建、检查、截图、导出
-├── template/            new_deck.py 复制的骨架；showcase.html 为组件示例（不复制）
+├── template/            new_deck.py 复制的骨架
 │   ├── index.html  style.css  CLAUDE.md
 │   └── assets/          runtime、主题、绘图、交互、自检、KaTeX
 └── examples/            参考课件及其 PDF

@@ -22,7 +22,7 @@
 python scripts/new_deck.py <目录> --title "标题" --subtitle "副标题" --author 姓名 --affiliation "单位" --date 2026.01.01 --accent sky
 ```
 
-- 复制出的 `index.html` 是骨架，按大纲增删页面；各种积木的写法见 components.md，示例见 `template/showcase.html`。
+- 复制出的 `index.html` 是骨架，按大纲增删页面；各种积木的写法见 components.md。
 - 图写进 `assets/figs.js`，交互写进 `assets/demos.js`，封面动画改 `assets/cover-fx.js`。
 - 本课件特有的记号加进 `index.html` 里 `renderMathInElement` 的 macros；本课件特有的样式加在 `style.css` 末尾。
 - 边写边记：在课件目录的 `CLAUDE.md`（模板已生成；用其他 AI 工具时可改名为 `AGENTS.md` 等）里维护页面表、本课件的记号与用词约定、数据来源。
