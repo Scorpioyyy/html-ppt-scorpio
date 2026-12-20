@@ -4,10 +4,11 @@
   python new_deck.py <新目录> --title "标题" [--subtitle "副标题"]
                      [--author 姓名] [--affiliation "简介"] [--date 2026.01.01]
                      [--accent sky|blue|indigo|teal|emerald|violet|rose|amber|#RRGGBB] [--logo logo.png]
-                     [--short 页眉用的短标题]
+                     [--short 页眉用的短标题] [--guide CLAUDE.md|AGENTS.md]
 
 - 副标题里 **…** 会变成主色加粗（<b>）。
 - 未给的信息保留占位文字（作者姓名 / 简介 / YYYY.MM.DD / LOGO 占位图），之后直接改 index.html。
+- 目录里的说明文件默认叫 CLAUDE.md（Claude Code 读取）；--guide AGENTS.md 改为 AGENTS.md（Codex 等工具读取）。
 - 只改主色：python new_deck.py --recolor <已有演示文稿目录> --accent teal
 目标目录必须不存在或为空。
 """
@@ -89,6 +90,7 @@ def main():
     ap.add_argument("--date", default="YYYY.MM.DD")
     ap.add_argument("--accent", default="sky")
     ap.add_argument("--logo", help="封面左上角 logo 图片（高 108px 显示）")
+    ap.add_argument("--guide", default="CLAUDE.md", choices=["CLAUDE.md", "AGENTS.md"], help="演示文稿目录里说明文件的名字")
     ap.add_argument("--recolor", metavar="DECK", help="只给已有演示文稿换主色")
     a = ap.parse_args()
     if a.recolor:
@@ -104,7 +106,11 @@ def main():
     sub = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", a.subtitle)
     rep = {"{{TITLE}}": a.title, "{{SUBTITLE}}": sub, "{{SHORT}}": a.short or a.title, "{{AUTHOR}}": a.author,
            "{{AFFILIATION}}": a.affiliation, "{{DATE}}": a.date}
-    for f in (out / "index.html", out / "CLAUDE.md"):
+    if a.guide != "CLAUDE.md":
+        (out / "CLAUDE.md").rename(out / a.guide)
+        g = out / a.guide
+        g.write_text(g.read_text(encoding="utf-8").replace("# CLAUDE.md", "# " + a.guide, 1), encoding="utf-8", newline="\n")
+    for f in (out / "index.html", out / a.guide):
         s = f.read_text(encoding="utf-8")
         for k, v in rep.items():
             s = s.replace(k, v)

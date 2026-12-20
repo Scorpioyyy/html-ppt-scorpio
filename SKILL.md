@@ -17,10 +17,10 @@ description: 制作 HTML 演示文稿（16:9 静态网页幻灯片，离线可�
    python scripts/new_deck.py <目录> --title "标题" --subtitle "副标题" \
           --author 姓名 --affiliation "简介" --date 2026.01.01 --accent sky
    ```
-   得到骨架 `index.html`、样式、绘图与交互工具、本演示文稿的 `CLAUDE.md`。
+   得到骨架 `index.html`、样式、绘图与交互工具，以及记录本演示文稿约定的 `CLAUDE.md`（加 `--guide AGENTS.md` 则生成 `AGENTS.md`，供 Codex 等工具读取）。
 3. **分批写、分批查**：每写完一批页面就运行检查脚本并**逐张看截图**，问题当场修；同类问题全篇一起修。
 4. **按反馈修改**：读一批、改一批；引号里的文字原样使用，只改提到的地方，同步平行的地方，微调幅度要小，改完截图核对再简短汇报。
-5. **导出与收尾**：导出 PDF 并与上一版对比；定稿时重写备注、更新 `CLAUDE.md`、清理目录只留交付物。
+5. **导出与收尾**：导出 PDF 并与上一版对比；定稿时重写备注、更新 `CLAUDE.md` 或 `AGENTS.md`、清理目录只留交付物。
 
 详细流程、修改约定和常见问题见 [references/workflow.md](references/workflow.md)。
 
@@ -100,7 +100,7 @@ html-ppt-scorpio/
 ├── references/          规范与写法（按需读取）
 ├── scripts/             新建、检查、截图、导出
 ├── template/            new_deck.py 复制的骨架
-│   ├── index.html  style.css  CLAUDE.md
+│   ├── index.html  style.css  CLAUDE.md（可改名为 AGENTS.md）
 │   └── assets/          runtime、主题、绘图、交互、自检、KaTeX
 └── examples/            参考课件及其 PDF
 ```
