@@ -26,7 +26,7 @@
 把仓库放进所用 AI 工具的 skills 目录，例如：
 
 ```bash
-git clone https://github.com/Scorpioyyy/html-ppt-scorpio-with-case.git ~/.claude/skills/html-ppt-scorpio
+git clone https://github.com/Scorpioyyy/html-ppt-scorpio.git ~/.claude/skills/html-ppt-scorpio
 ```
 
 需要 Python 3 和本机的 Chrome / Edge / Chromium；导出 PDF 还需要 `pip install pillow pypdf`。
