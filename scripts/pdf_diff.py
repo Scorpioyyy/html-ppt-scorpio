@@ -3,7 +3,8 @@
 用法：
   python pdf_diff.py 旧.pdf 新.pdf
 
-只适用于 export_pdf.py 导出的 PDF（每页一张图）。比较时忽略最下面一行像素（截图边缘偶尔有一像素的细线）。
+只适用于 export_pdf.py 导出的 PDF（每页一张图）。比较时忽略两类噪声：最下面几行像素（截图边缘偶尔有一像素的细线），
+以及亮度差不超过 16/255 的像素（矢量图抗锯齿的细微抖动，肉眼不可见）。
 依赖：Pillow、pypdf（pip install pillow pypdf）。
 """
 import sys
@@ -30,7 +31,7 @@ def main():
     changed = []
     for i in range(min(na, nb)):
         x, y = img(a, i), img(b, i)
-        if x.size != y.size or ImageChops.difference(x, y).getbbox():
+        if x.size != y.size or ImageChops.difference(x, y).convert("L").point(lambda v: 255 if v > 16 else 0).getbbox():
             changed.append(i + 1)
     print("有变化的页（PDF 页码）：", changed or "无")
 

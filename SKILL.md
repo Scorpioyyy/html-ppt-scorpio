@@ -15,7 +15,7 @@ description: 制作 HTML 演示文稿（16:9 静态网页幻灯片，离线可�
 2. **新建课件**：
    ```bash
    python scripts/new_deck.py <目录> --title "标题" --subtitle "副标题" \
-          --author 姓名 --affiliation "单位" --date 2026.01.01 --accent sky
+          --author 姓名 --affiliation "简介" --date 2026.01.01 --accent sky
    ```
    得到骨架 `index.html`、样式、绘图与交互工具、本课件的 `CLAUDE.md`。
 3. **分批写、分批查**：每写完一批页面就运行检查脚本并**逐张看截图**，问题当场修；同类问题全篇一起修。

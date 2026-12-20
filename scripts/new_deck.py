@@ -2,12 +2,12 @@
 
 用法：
   python new_deck.py <新课件目录> --title "标题" [--subtitle "副标题"]
-                     [--author 姓名] [--affiliation "单位 专业"] [--date 2026.01.01]
+                     [--author 姓名] [--affiliation "简介"] [--date 2026.01.01]
                      [--accent sky|blue|indigo|teal|emerald|violet|rose|amber|#RRGGBB] [--logo logo.png]
                      [--short 页眉用的短标题]
 
 - 副标题里 **…** 会变成主色加粗（<b>）。
-- 未给的信息保留占位文字（作者姓名 / 单位 / YYYY.MM.DD / LOGO 占位图），之后直接改 index.html。
+- 未给的信息保留占位文字（作者姓名 / 简介 / YYYY.MM.DD / LOGO 占位图），之后直接改 index.html。
 - 只改主色：python new_deck.py --recolor <已有课件目录> --accent teal
 目标目录必须不存在或为空。
 """
@@ -85,7 +85,7 @@ def main():
     ap.add_argument("--subtitle", default="副标题：一句话说明讲什么")
     ap.add_argument("--short", help="页眉、总览里用的短标题，默认同标题")
     ap.add_argument("--author", default="作者姓名")
-    ap.add_argument("--affiliation", default="单位 专业")
+    ap.add_argument("--affiliation", default="简介 简介", help="署名第二行（单位、专业、身份等）")
     ap.add_argument("--date", default="YYYY.MM.DD")
     ap.add_argument("--accent", default="sky")
     ap.add_argument("--logo", help="封面左上角 logo 图片（高 108px 显示）")

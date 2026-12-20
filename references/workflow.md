@@ -19,7 +19,7 @@
 ## 2. 搭建
 
 ```bash
-python scripts/new_deck.py <目录> --title "标题" --subtitle "副标题" --author 姓名 --affiliation "单位" --date 2026.01.01 --accent sky
+python scripts/new_deck.py <目录> --title "标题" --subtitle "副标题" --author 姓名 --affiliation "简介" --date 2026.01.01 --accent sky
 ```
 
 - 复制出的 `index.html` 是骨架，按大纲增删页面；各种积木的写法见 components.md。
@@ -79,4 +79,4 @@ python scripts/pdf_diff.py 旧.pdf 新.pdf      # 确认只有预期的页变了
 | 总览缩略图里没有图 | runtime 打开总览时会重新克隆页面；图要在页面载入时就画好 |
 | 备注里公式显示成 `$…$` | 演讲者视图不渲染 KaTeX，备注用 Unicode 写 |
 | 重尾分布的模拟标准差每次差很多 | 改用数值积分或闭式解；表格里放精确值 |
-| PDF 两版对比时每页都“有变化” | 截图最下一行偶尔有一像素的细线，`pdf_diff.py` 已忽略底部 4 行 |
+| PDF 两版对比时内容没改的页也“有变化” | 截图底边偶尔有一像素的细线、矢量图抗锯齿有细微抖动；`pdf_diff.py` 已忽略这两类噪声 |
