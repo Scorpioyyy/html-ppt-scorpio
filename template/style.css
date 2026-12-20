@@ -3,7 +3,7 @@
  * 舞台固定 1600×900（16:9），整体等比缩放到窗口内居中；下面所有尺寸都是舞台上的真实像素。
  * 字号体系：页眉 21 / 标题 44 / 图题 23 / 一级要点 26 / 二级 23 / 三级 21 / 表格 22 / 图注 19 / 最小 18
  * 颜色只用变量；新增组件时先看这里有没有现成的，再决定要不要加。
- * 某一页需要的微调写在文件末尾“本课件专用”一节，并用该页 slide-body 上的类名限定范围。
+ * 某一页需要的微调写在文件末尾“本演示文稿专用”一节，并用该页 slide-body 上的类名限定范围。
  */
 
 /* ============ 静态截图模式 ?still=1 ============ */
@@ -354,7 +354,7 @@ input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:22px; he
 .meter .bar i{ display:block; height:100%; border-radius:8px; }
 .meter .v{ font-size:22px; font-weight:700; color:var(--text-1); text-align:right; font-variant-numeric:tabular-nums; }
 
-/* ============ 本课件专用 ============
+/* ============ 本演示文稿专用 ============
  * 单页微调写在这里，用该页 slide-body 上的类名限定，例如：
  * .slide-body.pg-dense .eqd{ margin:10px 0 8px; }      内容多的页：公式上下间距略收
  * .slide-body.pg-dense ul.b1 > li + li{ margin-top:10px; }

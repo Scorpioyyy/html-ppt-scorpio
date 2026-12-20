@@ -1,7 +1,7 @@
 """检查演讲者备注（不需要浏览器）。
 
 用法：
-  python check_notes.py <课件>
+  python check_notes.py <演示文稿>
 
 逐页检查：
   - 每页都有 <div class="notes">，且按固定结构书写：时间 → 要点 → 讲稿 → 过渡 → 备查（备查可省略）

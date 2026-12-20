@@ -45,7 +45,7 @@ python scripts/export_pdf.py my-talk my-talk/slides.pdf
 SKILL.md              skill 入口：工作方式、必须遵守的规范、脚本与文档索引
 references/           设计规范、组件、写作、动效与交互、作图、讲稿、工作流程
 scripts/              new_deck / lint_deck / check_notes / audit / shot / export_pdf / pdf_diff
-template/             新课件骨架
+template/             新演示文稿骨架
 examples/             一份完整定稿的 45 分钟课件（含 PDF），作为质量参照
 ```
 

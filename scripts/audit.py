@@ -1,10 +1,10 @@
-"""版面自检：在无头浏览器里打开课件，逐页量溢出、孤字、小字号、首行被顶起等问题。
+"""版面自检：在无头浏览器里打开演示文稿，逐页量溢出、孤字、小字号、首行被顶起等问题。
 
 用法：
-  python audit.py <课件目录或 index.html> [--dbg N]
+  python audit.py <演示文稿目录或 index.html> [--dbg N]
 
 输出各项结果；OVER / WIDE / ORPHAN / SMALL 必须为空，PUSHED 应为空，THIN 仅供参考。
-有必须修的问题时退出码为 1。检查逻辑在课件的 assets/audit.js（?audit=1）里。
+有必须修的问题时退出码为 1。检查逻辑在演示文稿的 assets/audit.js（?audit=1）里。
 """
 import argparse
 import json
@@ -35,7 +35,7 @@ def main():
     m = re.search(r'<script type="application/json" id="audit-result">(.*?)</script>', dom, re.S)
     if not m:
         t = re.search(r"<title>([^<]*)", dom)
-        sys.exit("没有拿到检查结果。课件是否引入了 assets/audit.js？" + (f"\ntitle: {t.group(1)}" if t else ""))
+        sys.exit("没有拿到检查结果。演示文稿是否引入了 assets/audit.js？" + (f"\ntitle: {t.group(1)}" if t else ""))
     r = json.loads(m.group(1))
     bad = False
     for key, label, must in LABELS:

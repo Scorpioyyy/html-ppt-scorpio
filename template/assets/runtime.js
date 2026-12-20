@@ -8,7 +8,7 @@
  *     退回上一页时显示完整页面；?still=1 显示完整页面，?still=1&step=k 只显示前 k 组
  *   - ↑ ↓ 与 ← → 等价（不少翻页笔发送的是 ↑ ↓）
  *   - 每页各有自己的页码（.slide-number 全部更新）
- *   - BroadcastChannel 只与演讲者窗口同步：同时打开两份课件时不会互相拉回
+ *   - BroadcastChannel 只与演讲者窗口同步：同时打开两份演示文稿时不会互相拉回
  *
  * Features:
  *   ← → / space / PgUp PgDn / Home End  navigation
@@ -327,8 +327,8 @@
     if (bc) {
       bc.onmessage = function(e) {
         if (!e.data) return;
-        /* 只与演讲者窗口同步：同时打开的另一份课件（另一个标签页）发来的消息一律忽略，
-         * 否则两份课件会互相把对方拉回上一页，表现为要多按几下才能翻页 */
+        /* 只与演讲者窗口同步：同时打开的另一份演示文稿（另一个标签页）发来的消息一律忽略，
+         * 否则两份演示文稿会互相把对方拉回上一页，表现为要多按几下才能翻页 */
         if (e.data.from === 'audience') return;
         if (e.data.type === 'go' && typeof e.data.idx === 'number') {
           /* 演讲者窗口翻页时，本页还有未出现的步骤就先出步骤，并把演讲者窗口拉回本页 */

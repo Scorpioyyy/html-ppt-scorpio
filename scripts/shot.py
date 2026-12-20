@@ -1,13 +1,13 @@
 """截图：把指定页渲染成 1600×900 的 PNG，供逐页目检。
 
 用法：
-  python shot.py <课件> 3 5 9              # 第 3、5、9 页，完整显示（所有步骤都出现）
-  python shot.py <课件> 7 --step 1         # 第 7 页只显示前 1 组步骤（检查中间状态）
-  python shot.py <课件> 14 --q "demo=b"    # 附加 URL 参数，例如预设交互演示的状态
-  python shot.py <课件> all                # 全部页
-  python shot.py --clean                   # 删除所有截图
+  python shot.py <演示文稿> 3 5 9             # 第 3、5、9 页，完整显示（所有步骤都出现）
+  python shot.py <演示文稿> 7 --step 1        # 第 7 页只显示前 1 组步骤（检查中间状态）
+  python shot.py <演示文稿> 14 --q "demo=b"   # 附加 URL 参数，例如预设交互演示的状态
+  python shot.py <演示文稿> all               # 全部页
+  python shot.py --clean                      # 删除所有截图
 
-截图默认放在系统临时目录 html-ppt-scorpio/shots/ 下（不进课件目录），文件名 s<页码>[-<后缀>].png；
+截图默认放在系统临时目录 html-ppt-scorpio/shots/ 下（不进演示文稿目录），文件名 s<页码>[-<后缀>].png；
 截完逐张打开查看，汇报前确认无误，阶段收尾时 --clean。
 """
 import argparse

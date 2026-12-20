@@ -1,7 +1,7 @@
 """导出 PDF：每页截一张 2 倍清晰度的完整画面（所有步骤都出现），无损合成为 16:9 的 PDF。
 
 用法：
-  python export_pdf.py <课件> <输出.pdf> [--author 作者] [--title 标题] [--steps]
+  python export_pdf.py <演示文稿> <输出.pdf> [--author 作者] [--title 标题] [--steps]
 
 - 默认一页幻灯片对应一页 PDF，显示完整画面（相当于 ?still=1）。
 - 交互页需要多个状态时，在 <section> 上写 data-pdf，每个状态是一段 URL 参数，用 | 分隔：

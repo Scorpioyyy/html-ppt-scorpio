@@ -1,4 +1,4 @@
-/* plot.js — 课件内所有函数图的统一绘图工具（纯 SVG，无依赖）
+/* plot.js — 演示文稿内所有函数图的统一绘图工具（纯 SVG，无依赖）
  *
  * 用法：
  *   var P = DeckPlot.create(svg, { x:[x0,x1], y:[y0,y1], m:[左,上,右,下], ylog:false });

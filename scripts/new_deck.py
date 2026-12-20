@@ -1,14 +1,14 @@
-"""新建课件：复制模板，填好标题、署名、日期，并按主色生成一族配色。
+"""新建演示文稿：复制模板，填好标题、署名、日期，并按主色生成一族配色。
 
 用法：
-  python new_deck.py <新课件目录> --title "标题" [--subtitle "副标题"]
+  python new_deck.py <新目录> --title "标题" [--subtitle "副标题"]
                      [--author 姓名] [--affiliation "简介"] [--date 2026.01.01]
                      [--accent sky|blue|indigo|teal|emerald|violet|rose|amber|#RRGGBB] [--logo logo.png]
                      [--short 页眉用的短标题]
 
 - 副标题里 **…** 会变成主色加粗（<b>）。
 - 未给的信息保留占位文字（作者姓名 / 简介 / YYYY.MM.DD / LOGO 占位图），之后直接改 index.html。
-- 只改主色：python new_deck.py --recolor <已有课件目录> --accent teal
+- 只改主色：python new_deck.py --recolor <已有演示文稿目录> --accent teal
 目标目录必须不存在或为空。
 """
 import argparse
@@ -89,7 +89,7 @@ def main():
     ap.add_argument("--date", default="YYYY.MM.DD")
     ap.add_argument("--accent", default="sky")
     ap.add_argument("--logo", help="封面左上角 logo 图片（高 108px 显示）")
-    ap.add_argument("--recolor", metavar="DECK", help="只给已有课件换主色")
+    ap.add_argument("--recolor", metavar="DECK", help="只给已有演示文稿换主色")
     a = ap.parse_args()
     if a.recolor:
         recolor(a.recolor, a.accent)

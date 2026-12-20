@@ -1,7 +1,7 @@
 """公共工具：找到本机的 Chromium 内核浏览器（Chrome / Edge / Chromium），以无头模式截图或导出 DOM。
 
 只用标准库。Windows、macOS、Linux 通用；也可以用环境变量 DECK_BROWSER 指定浏览器路径。
-中间文件放在系统临时目录下的 html-ppt-scorpio/ 里，用完即删，不会写进课件目录。
+中间文件放在系统临时目录下的 html-ppt-scorpio/ 里，用完即删，不会写进演示文稿目录。
 """
 import os
 import re
@@ -70,7 +70,7 @@ def deck_file(path):
     if p.is_dir():
         p = p / "index.html"
     if not p.exists():
-        sys.exit(f"找不到课件：{p}")
+        sys.exit(f"找不到演示文稿：{p}")
     return p
 
 
