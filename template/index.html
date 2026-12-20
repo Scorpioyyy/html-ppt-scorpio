@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}}</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" id="theme-link" href="assets/theme.css">
+<link rel="stylesheet" href="style.css">
+<script>
+  /* 舞台：固定 1600×900（16:9），等比缩放到窗口内并居中。
+   * 必须放在 <head> 里：在第一次排版之前设好缩放比，否则 Chromium 会按缩放前的比例排好 SVG 文字。 */
+  (function () {
+    var W = 1600, H = 900;
+    function fit() { document.documentElement.style.setProperty('--stage-scale', Math.min(window.innerWidth / W, window.innerHeight / H)); }
+    fit(); window.addEventListener('resize', fit); window.addEventListener('orientationchange', fit);
+  })();
+</script>
+</head>
+<body>
+<div class="deck">
+
+<!-- ═══════════════════ 封面 ═══════════════════ -->
+<section class="slide slide--cover" data-title="封面">
+  <canvas class="cover-fx" id="coverFx"></canvas>
+  <img class="cover-logo" src="assets/img/logo-placeholder.svg" alt="Logo">
+  <div class="cover-inner">
+    <h1 class="cover-title">{{TITLE}}</h1>
+    <div class="tri-bar"><i></i><i></i><i></i></div>
+    <p class="cover-sub">{{SUBTITLE}}</p>
+  </div>
+  <div class="cover-by">
+    <b>{{AUTHOR}}</b>
+    <span>{{AFFILIATION}}<i></i>{{DATE}}</span>
+  </div>
+  <div class="cover-keys"><kbd>←</kbd><kbd>→</kbd>翻页<i></i><kbd>O</kbd>总览<i></i><kbd>F</kbd>全屏</div>
+  <div class="notes">
+    <p><em>约 0.5 分钟</em></p>
+    <p><strong>要点</strong>　一句话说清今天讲什么。</p>
+    <p><strong>讲稿</strong></p>
+    <p>开场白。</p>
+    <p><strong>过渡</strong>　引到下一页。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>放映操作</strong>：← → 或单击翻页，S 打开演讲者视图（备注和计时），O 总览，F 全屏。</p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 速览：一页说清核心概念 ═══════════════════ -->
+<section class="slide" data-title="速览">
+  <h2 class="slide-title">核心概念（English Name）</h2>
+  <div class="slide-body">
+    <div class="eq lg acc-eq">$f(x)=\dfrac{1}{\sqrt{2\pi}}\,e^{-x^2/2}$<span class="lbl" style="margin-top:6px">公式下方的一行灰色补注</span></div>
+    <div class="split w55">
+      <div class="col">
+        <ul class="b1">
+          <li><b>含义</b>：一句话</li>
+          <li><b>性质</b>：一句话
+            <ul class="b2"><li>二级要点</li></ul></li>
+          <li><b>用途</b>
+            <ul class="b2"><li>用途一</li><li>用途二</li></ul></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig">
+          <h5>图题说明这张图要看什么</h5>
+          <svg id="f-example" viewBox="0 0 550 300"></svg>
+          <div class="legend">
+            <span><i style="background:var(--c1)"></i>$f$</span>
+            <span><i style="background:var(--c2)"></i>$g$</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1 分钟</em></p>
+    <p><strong>要点</strong>　这一页要让听众记住的一句话。</p>
+    <p><strong>讲稿</strong></p>
+    <p>口语化的讲稿。</p>
+    <p><strong>过渡</strong>　引出接下来要回答的问题。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="目录">
+  <h2 class="slide-title">目录</h2>
+  <div class="slide-body">
+    <div class="toc">
+      <div class="toc-row"><span class="toc-no">01</span><div class="toc-name"><b>第一部分标题</b><span>一句话说明这部分做什么</span></div><div class="toc-tags"><i>要点一</i><i>要点二</i></div></div>
+      <div class="toc-row"><span class="toc-no">02</span><div class="toc-name"><b>第二部分标题</b><span>一句话说明这部分做什么</span></div><div class="toc-tags"><i>要点一</i><i>要点二</i></div></div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 0.5 分钟</em></p>
+    <p><strong>要点</strong>　各部分对应什么问题。</p>
+    <p><strong>讲稿</strong></p>
+    <p>讲稿。</p>
+    <p><strong>过渡</strong>　进入第一部分。</p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 第一部分 ═══════════════════ -->
+<section class="slide slide--section" data-title="第一部分 第一部分标题">
+  <p class="sec-no">第一部分</p>
+  <h2 class="sec-title">第一部分标题</h2>
+  <p class="sec-sub">一句话说明这一部分要解决的问题。</p>
+  <div class="sec-bar"></div>
+  <div class="sec-list"><span><i></i>要点一</span><span><i></i>要点二</span></div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>过渡页，约 15 秒</em></p>
+    <p><strong>要点</strong>　章节页，一句话带过。</p>
+    <p><strong>讲稿</strong></p>
+    <p>这一部分讲什么。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="内容页标题">
+  <div class="deck-header"><span>第一部分 · 第一部分标题</span><span></span></div>
+  <h2 class="slide-title">内容页标题</h2>
+  <div class="slide-body">
+    <div class="ask"><p class="q">用一个问题开场：听众为什么要关心这一页？</p></div>
+    <div class="split w55">
+      <div class="col">
+        <ul class="b1">
+          <li><b>要点一</b>：先给动机，再给结论</li>
+          <li data-step="1"><b>要点二</b>：点一下才出现
+            <div class="eqd">$$\E[X]=\sum_x x\,p(x)$$</div></li>
+        </ul>
+      </div>
+      <div class="col" data-step="1">
+        <div class="rule"><span class="rk">结论</span><span>一句话结论<small class="dimr">（灰色补注）</small></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1.5 分钟 ｜ 点击 1 下</em></p>
+    <p><strong>要点</strong>　这一页要让听众记住的一句话。</p>
+    <p><strong>讲稿</strong></p>
+    <p>先抛出问题，停一下让听众想。</p>
+    <p><em>▶ 第 1 下</em>　揭晓答案。</p>
+    <p><strong>过渡</strong>　引到下一页。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>可能被问到的问题</strong>：回答。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="总结">
+  <h2 class="slide-title">总结</h2>
+  <div class="slide-body">
+    <!-- 总结页的形式按内容自行设计：要点列表、链条、卡片、表格都可以；要回到开头提出的问题 -->
+    <ul class="b1">
+      <li><b>问题一</b>：答案</li>
+      <li><b>问题二</b>：答案</li>
+    </ul>
+    <p class="ref">参考：Author (2024), <i>Title</i></p>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1 分钟</em></p>
+    <p><strong>要点</strong>　回到开头的问题，逐一给出答案。</p>
+    <p><strong>讲稿</strong></p>
+    <p>总结。谢谢大家，欢迎提问。</p>
+  </div>
+</section>
+
+<div class="progress-bar"><span></span></div>
+</div>
+
+<script>
+  window.__STILL = /[?&]still=1/.test(location.search);
+  if (window.__STILL) document.documentElement.setAttribute('data-still','');
+</script>
+<script src="assets/katex/katex.min.js"></script>
+<script src="assets/katex/auto-render.min.js"></script>
+<script>
+  /* 公式：载入时一次性渲染（离线）。本课件常用的记号在 macros 里定义，全篇统一写法。 */
+  renderMathInElement(document.querySelector('.deck'), {
+    delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }],
+    macros: { '\\E': '\\mathbb{E}', '\\Var': '\\operatorname{Var}', '\\Cov': '\\operatorname{Cov}',
+              '\\argmin': '\\operatorname*{arg\\,min}', '\\argmax': '\\operatorname*{arg\\,max}' },
+    ignoredClasses: ['notes'],
+    throwOnError: false
+  });
+</script>
+<script src="assets/runtime.js"></script>
+<script src="assets/plot.js"></script>
+<script src="assets/figs.js"></script>
+<script src="assets/demos.js"></script>
+<script src="assets/cover-fx.js"></script>
+<script src="assets/audit.js"></script>
+</body>
+</html>

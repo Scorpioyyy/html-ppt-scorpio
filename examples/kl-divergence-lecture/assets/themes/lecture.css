@@ -1,0 +1,52 @@
+/* theme: lecture（浅蓝版）— 课堂投影专用
+ * 全部使用系统字体，不依赖任何 CDN（教室断网可用）。
+ */
+:root{
+  --bg:#FFFFFF;
+  --bg-soft:#F8FAFC;
+  --surface:#FFFFFF;
+  --surface-2:#F1F5F9;
+  --border:#E2E8F0;
+  --border-strong:#CBD5E1;
+
+  --text-1:#0F172A;
+  --text-2:#475569;
+  --text-3:#94A3B8;
+
+  --accent:#0EA5E9;        /* 主色：浅蓝，用于色条、编号、进度条等大面积元素 */
+  --accent-ink:#0284C7;    /* 主色的文字版：小字号文字用，保证投影下的对比度 */
+  --accent-soft:#E0F2FE;
+  --accent-bg:#F0F9FF;
+  --accent-2:#38BDF8;
+  --accent-3:#7DD3FC;
+
+  --good:#15803D;
+  --bad:#DC2626;
+
+  --rc:#D97706;            /* 正课回顾专用色：标出正课讲过的方法 */
+  --rc-soft:#FFFBEB;
+  --rc-line:#FCD34D;
+
+  --grad:linear-gradient(135deg,#7DD3FC,#0EA5E9);
+  --grad-soft:linear-gradient(135deg,#F0F9FF,#E0F2FE);
+
+  --radius:10px;
+  --radius-sm:6px;
+  --radius-lg:16px;
+  --shadow:0 1px 2px rgba(15,23,42,.04), 0 4px 16px rgba(15,23,42,.05);
+  --shadow-lg:0 12px 40px rgba(15,23,42,.10);
+
+  --font-sans:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",
+              "Source Han Sans SC","Noto Sans CJK SC",
+              -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  --font-display:var(--font-sans);
+  --font-serif:"Songti SC","SimSun",Georgia,serif;
+  --font-mono:"SFMono-Regular","Cascadia Mono","Consolas","Menlo",
+              "Microsoft YaHei",monospace;
+
+  --letter-tight:-.02em;
+  --letter-normal:0em;
+}
+
+.card{box-shadow:none;border:1px solid var(--border);background:var(--surface)}
+.kicker{font-size:14px;font-weight:600;letter-spacing:.1em;color:var(--accent-ink)}

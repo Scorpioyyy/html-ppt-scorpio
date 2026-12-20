@@ -1,0 +1,53 @@
+/* theme.css — 主题变量（浅色、单一主色）
+ * 全部使用系统字体，不依赖任何 CDN（断网可用）。
+ * 主色一族由 scripts/new_deck.py --accent 生成，只改 BEGIN/END 之间的内容；其余变量全篇共用。
+ */
+:root{
+  --bg:#FFFFFF;
+  --bg-soft:#F8FAFC;
+  --surface:#FFFFFF;
+  --surface-2:#F1F5F9;
+  --border:#E2E8F0;
+  --border-strong:#CBD5E1;
+
+  --text-1:#0F172A;        /* 标题、强调 */
+  --text-2:#475569;
+  --text-3:#94A3B8;        /* 页码等最弱的文字 */
+
+  /* ACCENT-BEGIN（preset: sky） */
+  --accent:#0EA5E9;        /* 主色：色条、编号、进度条、按钮等大面积元素 */
+  --accent-ink:#0284C7;    /* 主色的文字版：小字号文字用，保证投影下的对比度 */
+  --accent-2:#38BDF8;      /* 次一级：章节页圆点、链条箭头 */
+  --accent-3:#7DD3FC;      /* 再次一级：链条框描边 */
+  --accent-line:#BAE6FD;   /* 浅色框（公式框、结论条）的描边 */
+  --accent-soft:#E0F2FE;
+  --accent-bg:#F0F9FF;     /* 浅色框底色、表格高亮行 */
+  /* ACCENT-END */
+
+  --good:#15803D;          /* 表格里的“是 / 好” */
+  --bad:#DC2626;           /* 表格里的“否 / 差” */
+
+  --rc:#D97706;            /* 回顾专用色（琥珀）：只用于“回顾”框，标出之前讲过的内容 */
+  --rc-soft:#FFFBEB;
+  --rc-line:#FCD34D;
+
+  --radius:10px;
+  --radius-sm:6px;
+  --radius-lg:16px;
+  --shadow:0 1px 2px rgba(15,23,42,.04), 0 4px 16px rgba(15,23,42,.05);
+  --shadow-lg:0 12px 40px rgba(15,23,42,.10);
+
+  --font-sans:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",
+              "Source Han Sans SC","Noto Sans CJK SC",
+              -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  --font-display:var(--font-sans);
+  --font-serif:"Songti SC","SimSun",Georgia,serif;
+  --font-mono:"SFMono-Regular","Cascadia Mono","Consolas","Menlo",
+              "Microsoft YaHei",monospace;
+
+  --letter-tight:-.02em;
+  --letter-normal:0em;
+}
+
+.card{box-shadow:none;border:1px solid var(--border);background:var(--surface)}
+.kicker{font-size:14px;font-weight:600;letter-spacing:.1em;color:var(--accent-ink)}

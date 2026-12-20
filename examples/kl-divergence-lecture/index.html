@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="lecture" data-theme-base="assets/themes/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KL 散度：从信息论到蒙特卡洛估计</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" id="theme-link" href="assets/themes/lecture.css">
+<link rel="stylesheet" href="style.css">
+<script>
+  /* 舞台：固定 1600×900（16:9），等比缩放到窗口内并居中。
+   * 放在 <head> 里：必须在第一次排版之前设好缩放比，否则 Chromium 会按缩放前的比例排好 SVG 文字。 */
+  (function () {
+    var W = 1600, H = 900;
+    function fit() {
+      var k = Math.min(window.innerWidth / W, window.innerHeight / H);
+      document.documentElement.style.setProperty('--stage-scale', k);
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    window.addEventListener('orientationchange', fit);
+  })();
+</script>
+</head>
+<body>
+<div class="deck">
+
+<!-- ═══════════════════ 封面 ═══════════════════ -->
+<section class="slide slide--cover" data-title="封面">
+  <canvas class="cover-fx" id="coverFx"></canvas>
+  <img class="cover-logo" src="assets/img/logo-placeholder.svg" alt="Logo 占位">
+  <div class="cover-inner">
+    <h1 class="cover-title">KL 散度</h1>
+    <div class="tri-bar"><i></i><i></i><i></i></div>
+    <p class="cover-sub">从<b>信息论</b>到<b>蒙特卡洛估计</b></p>
+  </div>
+  <div class="cover-by">
+    <b>作者姓名</b>
+    <span>单位 专业<i></i>YYYY.MM.DD</span>
+  </div>
+  <div class="cover-keys"><kbd>←</kbd><kbd>→</kbd>翻页<i></i><kbd>O</kbd>总览<i></i><kbd>F</kbd>全屏</div>
+  <div class="notes">
+    <p><em>约 0.5 分钟</em></p>
+    <p><strong>要点</strong>　说清今天讲什么：KL 散度从哪里来，有什么性质，算不出来时怎么办。</p>
+    <p><strong>讲稿</strong></p>
+    <p>大家好，今天讲 KL 散度。前一半讲它从哪里来、有什么性质；后一半讲算不出来时怎么估计，会用到正课随机模拟那一章的大部分方法。</p>
+    <p>右边的动画先留个悬念：橙色为什么一会儿想盖住两个峰，一会儿只锁定一个？第二部分回答。</p>
+    <p><strong>过渡</strong>　先用一页看看 KL 散度是什么。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>放映操作</strong>：← → 或单击翻页，S 打开演讲者视图（看备注和计时），O 总览，F 全屏。第 14、28 页有滑块或按钮，用鼠标操作，不影响翻页。</p>
+    <p>· <strong>时间安排（估计值，建议试讲后调整）</strong>：引入 2 分钟；第一部分 10 分钟，到 12 分；第二部分 7 分钟，到 19 分；第三部分 10.5 分钟，到 29.5 分；第四部分与总结 14 分钟，到 43.5 分，留约 1.5 分钟机动。来不及时依次略讲第 6、10、15 页，第 31 页只讲右边的表格。</p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 引入 ═══════════════════ -->
+<section class="slide" data-title="KL 散度速览">
+  <h2 class="slide-title">KL 散度（Kullback–Leibler Divergence）</h2>
+  <div class="slide-body">
+    <div class="eq lg acc-eq">$\KL(p\,\|\,q)=\sum_x p(x)\log\dfrac{p(x)}{q(x)}=\E_{X\sim p}\!\left[\log\dfrac{p(X)}{q(X)}\right]$<span class="lbl" style="margin:6px 0 0; position:relative; top:5px">连续情形把求和换成积分；又称相对熵（relative entropy）</span></div>
+    <div class="split w55">
+      <div class="col">
+        <ul class="b1">
+          <li><b>含义</b>：用 $q$ 近似 $p$ 时损失的信息，衡量两个分布的差异</li>
+          <li><b>性质</b>：$\KL(p\|q)\ge 0$，当且仅当 $p=q$ 时为 0
+            <ul class="b2"><li>不对称：一般 $\KL(p\|q)\ne\KL(q\|p)$，不是距离</li></ul></li>
+          <li><b>用途</b>
+            <ul class="b2">
+              <li>交叉熵损失</li>
+              <li>变分自编码器（VAE）中的正则项</li>
+              <li>强化学习中的 KL 惩罚</li>
+              <li>知识蒸馏</li>
+            </ul></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig">
+          <h5>KL 散度是被积函数曲线下的面积</h5>
+          <svg id="f-intro" viewBox="0 0 550 300"></svg>
+          <div class="legend">
+            <span><i style="background:var(--cp)"></i>$p=N(0,1)$</span>
+            <span><i style="background:var(--cq)"></i>$q=N(1,1.5^2)$</span>
+            <span><i style="background:#334155"></i>$p\log(p/q)$</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1 分钟</em></p>
+    <p><strong>要点</strong>　这一页是“速览”，今天要把它背后的三个问题讲透。</p>
+    <p><strong>讲稿</strong></p>
+    <p>如果在别的课上见过 KL 散度，多半就停在这一页：一个公式、两条性质、几个用途。它衡量用 q 近似 p 损失了多少信息，非负，两个分布相同时为 0，而且不对称。用途很多：分类的交叉熵损失、VAE、强化学习、知识蒸馏，里面都有它。</p>
+    <p>看右边的图：蓝色是 p，橙色是 q，深色曲线是被积函数 p·log(p/q)，KL 就是它下面的面积。注意它在局部可以是负的，就是 q 比 p 大的地方；但总面积一定非负，这里约为 0.35。</p>
+    <p><strong>过渡</strong>　这一页留下三个问题：公式为什么长这样？为什么一定非负，不对称又意味着什么？算不出来怎么办？今天就按这三个问题往下讲。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>0.35 怎么来的</strong>：两个正态之间有闭式解（第 13 页）：log 1.5 + (1 + 1)/(2 × 2.25) − 1/2 ≈ 0.35。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="目录">
+  <h2 class="slide-title">目录</h2>
+  <div class="slide-body">
+    <div class="toc">
+      <div class="toc-row"><span class="toc-no">01</span><div class="toc-name"><b>信息论基础</b><span>从信息量一步步得到 KL 散度</span></div><div class="toc-tags"><i>信息量</i><i>熵</i><i>交叉熵</i><i>KL 散度</i></div></div>
+      <div class="toc-row"><span class="toc-no">02</span><div class="toc-name"><b>KL 散度的性质</b><span>非负、不对称与两种方向</span></div><div class="toc-tags"><i>非负性</i><i>非对称性</i><i>正向与反向 KL</i></div></div>
+      <div class="toc-row"><span class="toc-no">03</span><div class="toc-name"><b>KL 散度的数值估计</b><span>蒙特卡洛方法与一道例题</span></div><div class="toc-tags"><i>拒绝抽样</i><i>重要性采样</i><i>对偶变量法</i></div></div>
+      <div class="toc-row"><span class="toc-no">04</span><div class="toc-name"><b>估计量与方差缩减</b><span>低方差估计量及其在大模型中的应用</span></div><div class="toc-tags"><i>三种估计量</i><i>控制变量法</i><i>大模型训练</i></div></div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 0.5 分钟</em></p>
+    <p><strong>要点</strong>　四个部分对应三个问题，最后一个问题分两部分讲。</p>
+    <p><strong>讲稿</strong></p>
+    <p>第一部分回答公式的由来，第二部分讲性质，后两部分讲怎么估计：先用一道去年的期末题串起正课的几种抽样方法，再讲怎么把方差降下来，以及大模型训练里实际怎么用。</p>
+    <p><strong>过渡</strong>　先从最基本的问题开始：一个事件带来多少信息？</p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 第一部分 ═══════════════════ -->
+<section class="slide slide--section" data-title="第一部分 信息论基础">
+  <p class="sec-no">第一部分</p>
+  <h2 class="sec-title">信息论基础</h2>
+  <p class="sec-sub">从“一个事件带来多少信息”出发，一步步得到 KL 散度的形式。</p>
+  <div class="sec-bar"></div>
+  <div class="sec-list"><span><i></i>信息量</span><span><i></i>熵</span><span><i></i>交叉熵</span><span><i></i>KL 散度</span></div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>过渡页，约 15 秒</em></p>
+    <p><strong>要点</strong>　章节页，一句话带过。</p>
+    <p><strong>讲稿</strong></p>
+    <p>第一部分不直接给 KL 的定义，而是先问“信息”怎么度量。有了信息量，取平均得到熵；编码用错了分布，得到交叉熵；两者相减，就是 KL 散度。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="信息量">
+  <div class="deck-header"><span>第一部分 · 信息论基础</span><span></span></div>
+  <h2 class="slide-title">信息量</h2>
+  <div class="slide-body">
+    <div class="split w55">
+      <div class="col">
+        <ul class="b1">
+          <li><b>问题</b>：观察到事件 $x$，获得了多少信息？</li>
+          <li><b>三条要求</b>
+            <ul class="b2">
+              <li>越不可能发生的事件，信息量越大</li>
+              <li>必然发生的事件，信息量为 0</li>
+              <li>独立事件同时发生，信息量相加</li>
+            </ul></li>
+          <li data-step="1"><b>信息量</b>：取概率的负对数
+            <div class="eqd">$$I(x)=-\log p(x)$$</div>
+            <ul class="b2"><li>记 $I(x)=f\big(p(x)\big)$，$f$ 是概率值的函数</li>
+              <li>独立时 $p(x,y)=p(x)p(y)$，即要求 $f(ab)=f(a)+f(b)$</li>
+              <li>同时满足三条要求的有且仅有 $f(u)=-k\log u$，$k&gt;0$ 决定对数的底</li></ul></li>
+          <li data-step="1"><b>单位</b>：以 2 为底为比特（bit），以 $e$ 为底为奈特（nat）</li>
+        </ul>
+      </div>
+      <div class="col" data-step="1">
+        <div class="fig">
+          <h5>信息量 $-\log_2 p$</h5>
+          <svg id="f-info" viewBox="0 0 550 380"></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1.5 分钟 ｜ 点击 1 下</em></p>
+    <p><strong>要点</strong>　信息量取负对数不是规定，而是三条合理要求的必然结果。</p>
+    <p><strong>讲稿</strong></p>
+    <p>先想一个问题：看到一件事发生，你获得了多少信息？“明天太阳照常升起”几乎没有信息，“上海明天下雪”信息就很大。所以一个合理的度量至少要满足三条：越不可能的事信息越大；必然发生的事信息为 0；两件独立的事同时发生，信息应该相加。</p>
+    <p><em>▶ 第 1 下</em>　满足这三条的只有一种形式：概率的负对数。关键是第三条：独立时概率相乘，信息却要相加，把乘法变成加法的函数就是对数。前面的 k 只决定用什么单位，以 2 为底叫比特，以 e 为底叫奈特。</p>
+    <p>右图有三个例子：抛硬币得正面是 1 比特；掷骰子得 6 点是 2.58 比特；32 支球队里猜中冠军是 5 比特，正好等于用“是或否”的问题二分 5 次。所以比特可以理解成：平均要问几个是非题才能确定结果。</p>
+    <p><strong>过渡</strong>　这种“先提要求，再推出唯一形式”的思路，不只信息论里有。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>为什么只能是对数</strong>：f(ab) = f(a) + f(b)，令 a = e^s、b = e^t，就变成可加函数 g(s + t) = g(s) + g(t)；加上单调性，只能是线性函数，即 f(u) = −k log u。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="现金流的现值">
+  <div class="deck-header"><span class="hd-gray">信息量不是任意选取的公式，而是由相应的一致性要求所导出的数学结构，下面再来看一个例子</span><span></span></div>
+  <h2 class="slide-title">现金流的现值</h2>
+  <div class="slide-body pv">
+    <div class="ask"><p class="q">净现值 $\mathrm{NPV}=\sum_{t}\dfrac{c_t}{(1+r)^t}$ 的折现系数为什么是等比数列的形式？</p></div>
+    <div class="split w55">
+      <div class="col">
+        <ul class="b1">
+          <li data-step="1"><b>要求</b>：各期的钱折算到今天再相加，$V=c_0+\gamma_1c_1+\gamma_2c_2+\cdots$
+            <ul class="b2">
+              <li>同一时点，钱多比钱少好：$\gamma_t>0$</li>
+              <li>同样多的钱，早收到不比晚收到差：$\gamma_{t+1}\le\gamma_t$</li>
+              <li data-step="2">偏好不随时间变化：前面加上同一笔 $x$，好坏不变
+                <div class="eqd">$$[a_0,a_1,\dots]\succ[b_0,b_1,\dots]\iff[x,a_0,a_1,\dots]\succ[x,b_0,b_1,\dots]$$</div></li>
+            </ul></li>
+          <li data-step="2"><b>定理</b>：满足以上要求的 $V$ 只能是 $\sum_{t\ge0}\gamma^t c_t$ 的形式</li>
+          <li data-step="3"><b>推导</b>：只看前两期，把 $V$ 代入第三条要求
+            <div class="eqd">$$a_0+\gamma_1a_1>b_0+\gamma_1b_1\iff x+\gamma_1a_0+\gamma_2a_1>x+\gamma_1b_0+\gamma_2b_1$$</div>
+            <ul class="b2"><li>记 $d_t=a_t-b_t$，消去 $x$：$d_0+\gamma_1d_1>0\iff\gamma_1d_0+\gamma_2d_1>0$</li>
+              <li>对任意 $d$ 都成立，两组系数成比例：$\gamma_2=\gamma_1^2$</li>
+              <li>依此类推 $\gamma_t=\gamma_1^t$，记 $\gamma=\gamma_1\in(0,1]$</li></ul></li>
+          <li data-step="4"><b>应用</b>：强化学习无利率，折扣回报 $\sum_{k}\gamma^kR_{t+k}$ 也由此推出</li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig" data-step="1">
+          <h5>同样 100 元，在不同时点的现值</h5>
+          <svg id="f-pv" viewBox="0 0 550 250"></svg>
+          <div class="legend">
+            <span><i style="background:#CBD5E1"></i>到手金额</span>
+            <span><i style="background:var(--accent)"></i><span>折算到今天（$\gamma=0.8$）</span></span>
+          </div>
+        </div>
+        <div class="eq acc-eq" data-step="3"><span class="lbl">结论</span>$V=\sum_{t\ge0}\gamma^t c_t$，取 $\gamma=\dfrac{1}{1+r}$ 即为 NPV</div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1.5 分钟 ｜ 点击 4 下</em></p>
+    <p><strong>要点</strong>　净现值的指数折现，同样是由合理要求推出来的唯一形式。（时间紧时略讲）</p>
+    <p><strong>讲稿</strong></p>
+    <p>这是大家更熟悉的例子。净现值用 1/(1+r)^t 折现，为什么偏偏是等比数列，而不是别的递减数列？</p>
+    <p><em>▶ 第 1 下</em>　先提要求。各期的钱折算到今天再相加，系数记作 γ。钱多比钱少好，所以系数为正；早收到不比晚收到差，所以系数不增。右图是 γ = 0.8 时，同样 100 元在不同时点的现值。</p>
+    <p><em>▶ 第 2 下</em>　关键是第三条：偏好不随时间变化。比较两项投资，如果在前面都加上同一笔钱，相当于整体推迟一期，好坏不应该改变。定理说，满足这些要求的形式只能是 γ 的 t 次方。</p>
+    <p><em>▶ 第 3 下</em>　推导只看两期。两边都有 x，消掉以后，原来第 0 期的钱变成第 1 期，第 1 期变成第 2 期。两个不等式对任意的 d 都等价，系数只能成比例，所以 γ₂ = γ₁²，依此类推。取 γ = 1/(1+r)，就是净现值。</p>
+    <p><em>▶ 第 4 下</em>　为什么值得证明？因为强化学习里根本没有利率，折扣回报却是同样的形式，它也来自“偏好不随时间变化”这条要求。</p>
+    <p><strong>过渡</strong>　回到信息论。单个事件的信息量有了，接下来看一个分布平均有多少信息。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>系数为什么成比例</strong>：两个线性条件 d₀ + γ₁d₁ > 0 与 γ₁d₀ + γ₂d₁ > 0 对任意 d 等价，两个系数向量必须同向：(γ₁, γ₂) = λ(1, γ₁)，于是 λ = γ₁，γ₂ = γ₁²。</p>
+    <p>· <strong>放弃第三条会怎样</strong>：会得到别的折扣，例如行为经济学的双曲折现：近期陡、远期平。代价是时间不一致，今天的最优计划明天可能不再最优；强化学习里的贝尔曼方程 V(s) = E[R + γV(s′)] 也就不成立了。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="熵">
+  <div class="deck-header"><span>第一部分 · 信息论基础</span><span></span></div>
+  <h2 class="slide-title">熵</h2>
+  <div class="slide-body">
+    <div class="split w55">
+      <div class="col">
+        <ul class="b1 ent">
+          <li><b>熵</b>：信息量的期望，即平均每个结果带来的信息
+            <div class="eqd">$$H(p)=\E_{X\sim p}\big[{-\log p(X)}\big]=-\sum_x p(x)\log p(x)$$</div></li>
+          <li><b>范围</b>：$0\le H(p)\le\log K$（$K$ 个取值）
+            <ul class="b2">
+              <li>下界：$-\log p(x)\ge0$，确定性分布时取等</li>
+              <li>上界：$\E\big[\log\frac{1}{p(X)}\big]\le\log\E\big[\frac{1}{p(X)}\big]\le\log K$，均匀分布时取等</li>
+            </ul></li>
+          <li data-step="1"><b>编码</b>：为每个结果分配二进制码字，平均码长越短越好
+            <ul class="b2"><li>四个符号用等长编码，每个 2 位，平均 2 比特</li></ul></li>
+          <li data-step="2"><b>如何更短</b>：常见的符号用短码字，少见的用长码字</li>
+          <li data-step="3"><b>最优码长</b>：$\ell(x)=-\log_2 p(x)$
+            <ul class="b2"><li>平均码长 1.75 比特，恰好等于 $H(p)$</li></ul></li>
+          <li data-step="4"><b>下界</b>：概率不是 2 的整数次幂时，$-\log_2 p(x)$ 不是整数
+            <ul class="b2"><li>码长只能取整，平均码长的下界为 $H(p)$（香农信源编码定理）</li></ul></li>
+        </ul>
+      </div>
+      <div class="col" data-step="1">
+        <div class="fig">
+          <h5>四个符号的编码</h5>
+          <table class="t sm code">
+            <tr><th>符号</th><th>概率 $p$</th><th>等长码字</th><th data-step="3">最优码字</th><th data-step="3">码长</th></tr>
+            <tr><td class="lab">A</td><td>1/2</td><td class="cw">00</td><td class="cw" data-step="3">0</td><td data-step="3">1</td></tr>
+            <tr><td class="lab">B</td><td>1/4</td><td class="cw">01</td><td class="cw" data-step="3">10</td><td data-step="3">2</td></tr>
+            <tr><td class="lab">C</td><td>1/8</td><td class="cw">10</td><td class="cw" data-step="3">110</td><td data-step="3">3</td></tr>
+            <tr><td class="lab">D</td><td>1/8</td><td class="cw">11</td><td class="cw" data-step="3">111</td><td data-step="3">3</td></tr>
+          </table>
+          <div class="sumline"><span>等长编码（每个符号 2 位）</span><b>2 比特</b></div>
+          <div class="sumline" data-step="3"><span>$\tfrac12\cdot1+\tfrac14\cdot2+\tfrac18\cdot3+\tfrac18\cdot3$</span><b>1.75 比特 $=H(p)$</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 2 分钟 ｜ 点击 4 下</em></p>
+    <p><strong>要点</strong>　熵是平均信息量，也是最短平均码长的下界。</p>
+    <p><strong>讲稿</strong></p>
+    <p>熵就是信息量的期望：平均每个结果带来多少信息。它最小是 0，结果完全确定的时候；最大是 log K，K 个结果等可能、最难猜的时候。</p>
+    <p><em>▶ 第 1 下</em>　熵还有一个非常具体的含义：编码。假设要传输 A、B、C、D 四种符号，最直接的办法是每个用 2 位，平均就是 2 比特。</p>
+    <p><em>▶ 第 2 下</em>　能不能更短？可以先问大家。A 出现一半的时间，D 只有八分之一，所以常见的用短码，少见的用长码。</p>
+    <p><em>▶ 第 3 下</em>　最优的码长正好是 −log₂p，也就是它的信息量：A 用 1 位，B 用 2 位，C、D 用 3 位。算一下平均是 1.75 比特，恰好等于熵。</p>
+    <p><em>▶ 第 4 下</em>　这里概率都是 2 的整数次幂，所以刚好取到。一般情况下码长必须取整，平均码长会比熵略大，熵是无法突破的下界，这就是香农信源编码定理。</p>
+    <p><strong>过渡</strong>　这是按真实分布设计的最优编码。如果分布搞错了呢？</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>上界的推导</strong>：E[1/p(X)] 是对 p(x) > 0 的取值求和 p(x)·1/p(x)，等于取值个数，不超过 K；log 是凹函数，用琴生不等式即得。</p>
+    <p>· <strong>码字会不会有歧义</strong>：没有一个码字是另一个的开头（前缀码），例如 0110111 只能读成 A C D。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="交叉熵">
+  <div class="deck-header"><span>第一部分 · 信息论基础</span><span></span></div>
+  <h2 class="slide-title">交叉熵</h2>
+  <div class="slide-body">
+    <div class="split w55">
+      <div class="col">
+        <ul class="b1">
+          <li><b>场景</b>：数据真实服从 $p$，编码却按 $q$ 设计
+            <ul class="b2"><li>每个结果的码长为 $-\log_2 q(x)$</li></ul></li>
+          <li data-step="1"><b>交叉熵</b>：此时的平均码长
+            <div class="eqd">$$H(p,q)=\E_{X\sim p}\big[{-\log q(X)}\big]=-\sum_x p(x)\log q(x)$$</div></li>
+          <li data-step="1"><b>吉布斯不等式</b>：$H(p,q)\ge H(p)$，用错编码只会更长</li>
+          <li data-step="1"><b>交叉熵损失</b>：$p$ 为真实标签的独热编码，$q_\theta$ 为模型预测
+            <ul class="b2"><li>损失为 $-\log q_\theta(y)$，即分类问题中最常见的损失函数</li></ul></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig">
+          <h5>按 $q$ 设计的编码</h5>
+          <table class="t code">
+            <tr><th>符号</th><th>真实 $p$</th><th>假设 $q$</th><th>码字</th><th>码长</th></tr>
+            <tr><td class="lab">A</td><td>1/2</td><td>1/8</td><td class="cw">110</td><td>3</td></tr>
+            <tr><td class="lab">B</td><td>1/4</td><td>1/8</td><td class="cw">111</td><td>3</td></tr>
+            <tr><td class="lab">C</td><td>1/8</td><td>1/4</td><td class="cw">10</td><td>2</td></tr>
+            <tr><td class="lab">D</td><td>1/8</td><td>1/2</td><td class="cw">0</td><td>1</td></tr>
+          </table>
+          <div class="sumline"><span>平均码长 $\tfrac12\cdot3+\tfrac14\cdot3+\tfrac18\cdot2+\tfrac18\cdot1$</span><b>2.625 比特</b></div>
+          <div class="sumline"><span>按 $p$ 编码（上一页）</span><b>1.75 比特</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1.5 分钟 ｜ 点击 1 下</em></p>
+    <p><strong>要点</strong>　用错分布来编码，平均码长就是交叉熵，它一定不小于熵。</p>
+    <p><strong>讲稿</strong></p>
+    <p>数据没变，还是服从 p；但我们以为它服从 q，按 q 设计了码本。看右边的表：A 其实最常见，却被分到了 3 位的长码；D 很少出现，反而只用 1 位。平均下来要 2.625 比特，而上一页用对了分布只要 1.75。</p>
+    <p><em>▶ 第 1 下</em>　这个平均码长就是交叉熵：出现的频率按 p 算，码长按 q 算。用错编码只会更长，不会更短，这叫吉布斯不等式，第二部分会证明。</p>
+    <p>它也是分类问题里最常用的损失函数：真实标签是独热编码，只有正确的那一类为 1，求和只剩一项，就是正确类别预测概率的负对数。</p>
+    <p><strong>过渡</strong>　一个是 2.625，一个是 1.75，中间差的 0.875 比特是什么？</p>
+  </div>
+</section>
+
+<section class="slide" data-title="KL 散度的形式">
+  <div class="deck-header"><span>第一部分 · 信息论基础</span><span></span></div>
+  <h2 class="slide-title">KL 散度</h2>
+  <div class="slide-body klf">
+    <div class="eq lg acc-eq">$\displaystyle\KL(p\|q)=\sum_x p(x)\log\frac{p(x)}{q(x)}\;=\;\underbrace{-\sum_x p(x)\log q(x)}_{H(p,q)}\;-\;\underbrace{\Big(-\sum_x p(x)\log p(x)\Big)}_{H(p)}$</div>
+    <div class="split w55">
+      <div class="col">
+        <ul class="b1">
+          <li><b>编码视角</b>：按 $q$ 编码 $p$ 的数据，平均每个结果多花的比特数</li>
+          <li data-step="1"><b>统计视角</b>：KL 是 $p$ 为真时对数似然比 $\log\big(p(X)/q(X)\big)$ 的期望
+            <ul class="b2">
+              <li>经验分布 $\hat p_n$ 下，平均对数似然比
+                <div class="eqd">$$\frac1n\sum_{i=1}^n\log\frac{p(x_i)}{q(x_i)}=\KL(\hat p_n\|q)-\KL(\hat p_n\|p)$$</div></li>
+              <li>Stein 引理：检验 $p$ 对 $q$，第一类错误固定为 $\alpha$ 时
+                <div class="eqd">$$\beta_n\approx e^{-n\,\KL(p\|q)}$$</div></li>
+              <li>KL 越大（两个分布的差异越大），越少的样本就能区分 $p$ 与 $q$</li>
+            </ul></li>
+          <li data-step="2"><b>连续情形</b>：$\KL(p\|q)=\displaystyle\int p(x)\log\frac{p(x)}{q(x)}\,dx$</li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig">
+          <h5>交叉熵 = 熵 + KL 散度</h5>
+          <svg id="f-bits" viewBox="0 0 550 230"></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 2 分钟 ｜ 点击 2 下</em></p>
+    <p><strong>要点</strong>　KL 散度 = 交叉熵 − 熵：用错分布的代价；同时也是区分两个分布的难易程度。</p>
+    <p><strong>讲稿</strong></p>
+    <p>差的这一部分就是 KL 散度。把公式里的对数拆开，前一项是交叉熵，后一项是熵。所以它的编码含义很清楚：按 q 编码 p 的数据，平均每个结果多花的比特数。右图里 2.625 = 1.75 + 0.875，橙色那段就是 KL。第一个问题到这里就回答完了。</p>
+    <p><em>▶ 第 1 下</em>　再补一个统计的视角，大家会更亲切。log(p/q) 就是对数似然比，也就是一个观测支持 p、反对 q 的证据；KL 是 p 为真时，平均每个观测提供多少证据。</p>
+    <p>第一个公式：样本的平均对数似然比，等于经验分布到 q 的 KL 减去到 p 的 KL。也就是说，似然比检验其实是在看数据离哪个分布更近。第二个公式是 Stein 引理：固定第一类错误，第二类错误按 e 的 −n·KL 次方下降。KL 越大，越少的样本就能把两个分布区分开。</p>
+    <p><em>▶ 第 2 下</em>　最后补一句：连续情形把求和换成积分，含义不变，后面正态分布的例子用的就是它。</p>
+    <p><strong>过渡</strong>　知道了交叉熵和 KL 的关系，就可以回答一个常见的问题：分类为什么用交叉熵，而不用均方误差？</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>第一个公式什么时候成立</strong>：离散情形是恒等式（要求 p、q 在观测点上为正）；连续情形改写成交叉熵之差 H(p̂ₙ, q) − H(p̂ₙ, p) 同样成立。p 为真时 p̂ₙ → p，右边趋于 KL(p‖q)。</p>
+    <p>· <strong>Stein 引理的设定</strong>：H₀：p，H₁：q。由 Neyman–Pearson 引理，似然比检验最优，所以 KL(p‖q) 是最好的检验能达到的衰减速度。两个方向的 KL 分别对应两类错误，这也是它不对称的一个体现。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="交叉熵损失与均方误差">
+  <div class="deck-header"><span>第一部分 · 信息论基础</span><span></span></div>
+  <h2 class="slide-title">交叉熵损失与均方误差</h2>
+  <div class="slide-body tight">
+    <div class="ask"><p class="q">分类问题为什么使用交叉熵损失，而不是均方误差损失？</p></div>
+    <p class="note ce-setup">以二分类为例：标签 $y\in\{0,1\}$，模型输出 $\hat y=\sigma(z)$，$z$ 为 logit</p>
+    <div class="cards3 ce3">
+      <div class="card3" data-step="1">
+        <h4><small>视角一</small>极大似然</h4>
+        <ul>
+          <li>设 $y\sim\mathrm{Bernoulli}(\hat y)$，得交叉熵
+            <div class="eqd">$$-y\log\hat y-(1-y)\log(1-\hat y)$$</div></li>
+          <li>设 $y\sim N(\hat y,\sigma^2)$，得均方误差
+            <div class="eqd">$$\frac{(y-\hat y)^2}{2\sigma^2}+C$$</div></li>
+          <li>标签只取 0 或 1，二项分布更合理</li>
+          <li>多分类时同理，对应多项分布</li>
+        </ul>
+      </div>
+      <div class="card3" data-step="2">
+        <h4><small>视角二</small>信息论</h4>
+        <ul>
+          <li><span class="lw">$p$</span>：标签对应的分布<br><span class="lw">$q_\theta$</span>：模型预测的分布</li>
+          <li>交叉熵 = 熵 + KL 散度
+            <div class="eqd">$$H(p,q_\theta)=H(p)+\KL(p\|q_\theta)$$</div></li>
+          <li>$H(p)$ 与 $\theta$ 无关，独热编码时为 0</li>
+          <li>最小化交叉熵 ⇔ 最小化 $\KL(p\|q_\theta)$，<br>即最小化标签分布与预测分布的差异</li>
+        </ul>
+      </div>
+      <div class="card3" data-step="3">
+        <h4><small>视角三</small>梯度</h4>
+        <ul>
+          <li>交叉熵：$\dfrac{\partial L}{\partial z}=\hat y-y$</li>
+          <li>均方误差：$\dfrac{\partial L}{\partial z}=(\hat y-y)\,\hat y(1-\hat y)$</li>
+          <li>$\hat y\to0$ 或 $1$ 时，$\hat y(1-\hat y)\to0$</li>
+          <li>梯度消失，预测错误也难以纠正</li>
+        </ul>
+        <svg id="f-cegrad" viewBox="0 0 420 180"></svg>
+        <div class="legend">
+          <span><i style="background:var(--accent)"></i>交叉熵</span>
+          <span><i style="background:var(--cq)"></i>均方误差</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1.5 分钟 ｜ 点击 3 下</em></p>
+    <p><strong>要点</strong>　同一个结论的三个视角：极大似然、信息论、梯度。（时间紧时略讲）</p>
+    <p><strong>讲稿</strong></p>
+    <p>以二分类为例，z 是模型最后一层的输出，经过 sigmoid 得到概率。为什么不用均方误差？</p>
+    <p><em>▶ 第 1 下</em>　极大似然的角度：两种损失都是负对数似然，区别在于假设标签服从什么分布。标签只有 0 和 1，用伯努利分布比用正态分布合理。</p>
+    <p><em>▶ 第 2 下</em>　信息论的角度：标签是独热的，熵为 0，所以交叉熵就等于 KL。最小化交叉熵，就是让预测分布尽量接近标签分布。</p>
+    <p><em>▶ 第 3 下</em>　梯度的角度最实际。均方误差的梯度多了一个因子 ŷ(1 − ŷ)，预测接近 0 或 1 时它趋于 0。看右下的图，真实标签是 1，而模型预测接近 0，错得最离谱的时候，橙色的梯度反而几乎没有，模型改不动；交叉熵的梯度接近 1，错得越多改得越多。</p>
+    <p><strong>过渡</strong>　第一部分讲完了：KL 就是用错分布的代价。接下来看它的性质。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>梯度怎么算</strong>：σ′(z) = ŷ(1 − ŷ)。交叉熵里的分母正好把它约掉，得 ŷ − y；均方误差取 ½(ŷ − y)²，约不掉。图的纵轴是梯度的大小。</p>
+    <p>· <strong>多分类呢</strong>：用 softmax 和多项分布，交叉熵的梯度同样是 ŷₖ − yₖ。</p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 第二部分 ═══════════════════ -->
+<section class="slide slide--section" data-title="第二部分 KL 散度的性质">
+  <p class="sec-no">第二部分</p>
+  <h2 class="sec-title">KL 散度的性质</h2>
+  <p class="sec-sub">非负性使它可以度量差异；不对称性带来两种截然不同的拟合行为。</p>
+  <div class="sec-bar"></div>
+  <div class="sec-list"><span><i></i>非负性</span><span><i></i>非对称性</span><span><i></i>正向与反向 KL</span></div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>过渡页，约 15 秒</em></p>
+    <p><strong>要点</strong>　章节页，一句话带过。</p>
+    <p><strong>讲稿</strong></p>
+    <p>第二部分讲三件事：KL 为什么一定非负，为什么不对称，以及不对称带来的两种完全不同的行为，也就是封面动画里的那两种。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="非负性">
+  <div class="deck-header"><span>第二部分 · KL 散度的性质</span><span></span></div>
+  <h2 class="slide-title">非负性</h2>
+  <div class="slide-body">
+    <div class="split w55">
+      <div class="col">
+        <ul class="b1">
+          <li><b>吉布斯不等式</b>：$\KL(p\|q)\ge 0$，等号当且仅当 $p=q$</li>
+          <li><b>关键不等式</b>：对数是凹函数，位于切线下方
+            <div class="eqd">$$\log t\le t-1,\qquad\text{等号当且仅当 } t=1$$</div></li>
+          <li><b>证明</b>：取 $t=q(x)/p(x)$，在 $p$ 的支撑集 $S$ 上求和
+            <div class="eqd" style="font-size:24px">$$\begin{aligned}-\KL(p\|q)&=\sum_{x\in S}p(x)\log\frac{q(x)}{p(x)}\le\sum_{x\in S}p(x)\Big(\frac{q(x)}{p(x)}-1\Big)\\&=\sum_{x\in S}q(x)-1\ \le\ 0\end{aligned}$$</div></li>
+          <li><b>另一证法</b>：$\log$ 是凹函数，由琴生不等式 $\E[\log Y]\le\log\E[Y]$
+            <div class="eqd">$$-\KL(p\|q)=\E_p\Big[\log\frac{q(X)}{p(X)}\Big]\le\log\E_p\Big[\frac{q(X)}{p(X)}\Big]=\log\sum_{x\in S}q(x)\le0$$</div></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig">
+          <h5>$\log t$ 与它在 $t=1$ 处的切线</h5>
+          <svg id="f-tangent" viewBox="0 0 550 400"></svg>
+          <p class="fig-cap">两条曲线之间的竖直距离 $(t-1)-\log t\ge 0$</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1.5 分钟</em></p>
+    <p><strong>要点</strong>　log t ≤ t − 1 这一个不等式就证明了非负性，后面还会反复用到。</p>
+    <p><strong>讲稿</strong></p>
+    <p>前面说用错编码只会更长，现在来证明，只需要一个不等式：log t ≤ t − 1。看右图，对数是凹函数，始终在 t = 1 处切线的下方，只在切点相等。</p>
+    <p>令 t = q/p，代入 −KL：对数换成 q/p − 1，乘上 p 再求和，变成 q 的总和减 1，最多是 0。所以 KL 非负。等号要求处处 q = p。</p>
+    <p>下面是另一种证法，直接用琴生不等式，一步就能得到，大家可能更熟悉。</p>
+    <p>请记住右图里切线和对数之间的这条缝隙，它永远非负。第四部分有一个估计量，就是这条缝隙。</p>
+    <p><strong>过渡</strong>　非负这一点像距离，但 KL 并不是距离。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>为什么最后是 ≤ 0 而不是 = 0</strong>：求和只在 p 的支撑集 S 上，q 在 S 上的总和可能小于 1。等号还要求 q 在 S 以外没有质量。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="非对称性">
+  <div class="deck-header"><span>第二部分 · KL 散度的性质</span><span></span></div>
+  <h2 class="slide-title">非对称性</h2>
+  <div class="slide-body">
+    <div class="split w55">
+      <div class="col">
+        <ul class="b1">
+          <li><b>不对称</b>：一般 $\KL(p\|q)\ne\KL(q\|p)$
+            <div class="eqd" style="font-size:24px">$$\sum_x p(x)\log\frac{p(x)}{q(x)}\ \ne\ \sum_x q(x)\log\frac{q(x)}{p(x)}$$</div>
+            <ul class="b2"><li>也不满足三角不等式，所以称为“散度”而不是距离</li></ul></li>
+          <li><b>支撑集</b>：若某处 $p(x)>0$ 而 $q(x)=0$，则 $\KL(p\|q)=\infty$
+            <ul class="b2"><li>$q$ 必须覆盖 $p$ 的支撑集</li>
+              <li>与重要性采样要求“$g$ 的支撑集覆盖 $f$”一致</li></ul></li>
+          <li><b>正态分布的闭式解</b>
+            <div class="eqd" style="font-size:24px">$$\KL\big(N(\mu_1,\sigma_1^2)\,\|\,N(\mu_2,\sigma_2^2)\big)=\log\frac{\sigma_2}{\sigma_1}+\frac{\sigma_1^2+(\mu_1-\mu_2)^2}{2\sigma_2^2}-\frac12$$</div>
+            <ul class="b2"><li>方差相同时化为 $(\mu_1-\mu_2)^2/(2\sigma^2)$</li></ul></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig">
+          <h5>宽分布与窄分布</h5>
+          <svg id="f-asym" viewBox="0 0 550 270"></svg>
+          <div class="legend">
+            <span><i style="background:var(--cp)"></i>$p=N(0,1)$</span>
+            <span><i style="background:var(--cq)"></i>$q=N(0,2^2)$</span>
+          </div>
+          <table class="t sm" style="margin-top:14px">
+            <tr><th>方向</th><th>含义</th><th>值</th></tr>
+            <tr><td>$\KL(p\|q)$</td><td>宽的 $q$ 近似窄的 $p$</td><td class="num"><b data-step="1">0.32</b></td></tr>
+            <tr><td>$\KL(q\|p)$</td><td>窄的 $p$ 近似宽的 $q$</td><td class="num"><b data-step="1">0.81</b></td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1.5 分钟 ｜ 点击 1 下</em></p>
+    <p><strong>要点</strong>　两个方向的加权分布不同，所以值不同；q 漏掉 p 的地方，KL 会是无穷大。</p>
+    <p><strong>讲稿</strong></p>
+    <p>把两个方向写出来对比：正向用 p 加权，反向用 q 加权，比值也颠倒了，一般不相等。它也不满足三角不等式，所以叫散度，不叫距离。</p>
+    <p>第二点很重要：如果某个地方 p 有概率而 q 是 0，KL 就是无穷大。所以 q 必须覆盖 p。大家应该眼熟，重要性采样也要求提议分布覆盖目标分布，其实是同一个道理。</p>
+    <p>两个正态之间有闭式解，是少数能直接算的情形，后面会多次用到。</p>
+    <p>右边是一个窄的和一个宽的正态。先猜一猜：用宽的近似窄的，和用窄的近似宽的，哪个代价大？<em>▶ 第 1 下</em>　用窄的近似宽的更吃亏，0.81 对 0.32，因为宽分布的尾部有不少质量，而窄分布在那里几乎是 0。</p>
+    <p><strong>过渡</strong>　这个例子里两个方向只是数值不同。如果 p 有两个峰，两个方向会给出完全不同的答案。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>两个数怎么算</strong>：KL(p‖q) = log 2 + 1/8 − 1/2 ≈ 0.32；KL(q‖p) = −log 2 + 2 − 1/2 ≈ 0.81。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="正向与反向 KL" data-pdf="d1=fwd | d1=rev">
+  <div class="deck-header"><span>第二部分 · KL 散度的性质</span><span></span></div>
+  <h2 class="slide-title">正向与反向 KL</h2>
+  <div class="slide-body tight">
+    <div class="split" style="grid-template-columns:minmax(0,640px) 1fr; gap:40px">
+      <div class="col">
+        <ul class="b1">
+          <li><b>设定</b>：用单峰的 $q=N(\mu,\sigma^2)$ 近似双峰的 $p$</li>
+          <li><b>正向</b> $\KL(p\|q)=\E_{p}\big[\log\frac{p}{q}\big]$：从 $p$ 采样
+            <ul class="b2">
+              <li>$p$ 大而 $q$ 小处代价极高</li>
+              <li>$q$ 覆盖全部质量（mode-covering）</li>
+              <li>最优解：$\mu,\sigma^2$ 与 $p$ 的均值、方差相同</li>
+            </ul></li>
+          <li><b>反向</b> $\KL(q\|p)=\E_{q}\big[\log\frac{q}{p}\big]$：从 $q$ 采样
+            <ul class="b2">
+              <li>$q$ 大而 $p$ 小处代价极高</li>
+              <li>$q$ 只锁定一个峰（mode-seeking）</li>
+              <li>局部最优解不唯一（左峰或右峰）</li>
+            </ul></li>
+          <li data-step="1"><b>大模型后训练</b>
+            <ul class="b2">
+              <li><span class="lwl">监督微调（SFT）</span>：从标注数据采样，优化正向 KL</li>
+              <li><span class="lwl">强化学习（RL）</span>：从模型轨迹采样，优化反向 KL
+                <ul class="b3"><li>结果无法遍历，反向 KL 需要使用蒙特卡洛方法估计</li></ul></li>
+              <li>SFT 倾向覆盖，RL 倾向集中、多样性下降</li>
+            </ul></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig" id="demo-dir">
+          <h5>调整 $q$，观察两个方向的 KL</h5>
+          <svg id="d1-plot" viewBox="0 0 640 250"></svg>
+          <div class="demo-ctl">
+            <label>均值 $\mu$</label><input type="range" id="d1-mu" min="-4" max="4" step="0.02" value="0"><output id="d1-mu-o"></output>
+            <label>标准差 $\sigma$</label><input type="range" id="d1-sd" min="0.3" max="3" step="0.01" value="1"><output id="d1-sd-o"></output>
+          </div>
+          <div class="klread" style="margin-top:16px">
+            <span class="nm">正向 $\KL(p\|q)$</span><span class="bar"><i id="d1-bf" style="background:var(--cp)"></i></span><span class="v" id="d1-vf"></span>
+            <span class="nm">反向 $\KL(q\|p)$</span><span class="bar"><i id="d1-br" style="background:var(--cq)"></i></span><span class="v" id="d1-vr"></span>
+          </div>
+          <div class="btns" style="margin-top:16px; justify-content:center">
+            <button class="btn" id="d1-fwd">正向 KL 最优</button>
+            <button class="btn" id="d1-rev">反向 KL 最优</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 2.5 分钟 ｜ 点击 1 下</em></p>
+    <p><strong>要点</strong>　正向 KL 要求处处覆盖，反向 KL 只锁定一个峰；监督微调对应正向，强化学习对应反向。</p>
+    <p><strong>讲稿</strong></p>
+    <p>目标 p 有两个峰，我们只能用一个正态 q 去近似它，这就是封面的动画。</p>
+    <p>先点“正向 KL 最优”。正向在 p 下取期望，p 有质量而 q 很小的地方代价极高，所以 q 不敢漏掉任何一个峰，只好摊得很宽，均值、方差和 p 相同。代价是中间没有数据的地方，它也放了很多概率。</p>
+    <p>再点“反向 KL 最优”。反向在 q 下取期望，只要 q 不去 p 没有质量的地方就行，漏掉一个峰并不受惩罚，所以它锁定其中一个峰。注意下面的数字：此时正向 KL 高达 6.8 左右，同一个 q，换个方向看就非常糟糕。也可以拖动滑块，自己试试。</p>
+    <p><em>▶ 第 1 下</em>　这个区别在大模型里很实际。监督微调从标注数据里采样，对应正向，模型倾向于覆盖数据里的各种回答；强化学习从模型自己的输出里采样，对应反向，模型会集中到高奖励的回答上，多样性下降。而且回答的可能性无法遍历，反向 KL 只能靠抽样估计，这就是第三、第四部分要解决的问题。</p>
+    <p><strong>过渡</strong>　在讲估计之前，先用 KL 回头看一个大家学过的算法。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>演示时的数值</strong>：正向最优：μ = 0，σ ≈ 2.12，正向 0.42，反向 0.81。反向最优：μ ≈ ±1.98，σ ≈ 0.73（屏幕显示 0.72），反向 0.69（约等于 log 2，因为只占了一半的质量）。σ = 1 时把 μ 从 0 拖到 2，反向 KL 从 1.60 一路降到 0.78，正向则从 1.41 升到 3.41。颜色柱的满格是 4，超过就不再变长，以右边的数字为准。</p>
+    <p>· <strong>为什么说强化学习对应反向 KL</strong>：目标 max E[R] − β·KL(π_θ‖π_ref) 可以改写成 −β·KL(π_θ‖π*) + 常数，其中 π* ∝ π_ref·exp(R/β)，即对“按奖励加权后的参考模型”做反向 KL。监督微调最大化似然，等价于最小化 KL(p_data‖π_θ)。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="KL 散度与 EM 算法（复习）">
+  <div class="deck-header"><span>第二部分 · KL 散度的性质</span><span></span></div>
+  <h2 class="slide-title">KL 散度与 EM 算法<span style="font-size:34px;font-weight:400;color:var(--ink-3)">（复习）</span></h2>
+  <div class="slide-body">
+    <div class="split w55">
+      <div class="col">
+        <ul class="b1">
+          <li><b>目标</b>：$x$ 可观测，$z$ 为潜变量，最大化 $\ell(\theta)=\log f(x\mid\theta)$</li>
+          <li><b>分解</b>：对任意分布 $q(z)$
+            <div class="eqd">$$\ell(\theta)=\underbrace{\E_q\Big[\log\frac{f(x,Z\mid\theta)}{q(Z)}\Big]}_{\text{下界 ELBO}}+\KL\big(q(z)\,\|\,f(z\mid x,\theta)\big)$$</div>
+            <ul class="b2"><li>KL 非负，所以下界不超过 $\ell(\theta)$</li></ul></li>
+          <li data-step="1"><b>E 步</b>：取 $q$ 为 $z$ 的后验分布 $f(z\mid x,\theta^{(t)})$，使 KL 降为 0
+            <ul class="b2"><li>下界 $G(\theta\mid\theta^{(t)})$ 在 $\theta^{(t)}$ 处与 $\ell(\theta)$ 相切</li></ul></li>
+          <li data-step="2"><b>M 步</b>：固定 $q$，最大化下界，得到 $\theta^{(t+1)}$
+            <ul class="b2"><li>后验随 $\theta$ 改变，KL 重新大于 0</li></ul></li>
+          <li data-step="3"><b>单调性</b>：$\ell$ 的增量 = 下界的增量 + KL $\ge0$</li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig">
+          <h5>$\ell(\theta)$ 与下界的差就是 KL 散度</h5>
+          <svg id="f-em" viewBox="0 0 550 400"></svg>
+          <div class="legend">
+            <span><i style="background:#334155"></i>$\ell(\theta)$</span>
+            <span><i class="dash" style="color:var(--cp)"></i><span>下界 $G$</span></span>
+            <span><i style="background:var(--cq)"></i><span>KL 散度</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1.5 分钟 ｜ 点击 3 下</em></p>
+    <p><strong>要点</strong>　EM 的下界和对数似然之间差的正好是 KL，非负性保证了每一步都不下降。（时间紧时略讲）</p>
+    <p><strong>讲稿</strong></p>
+    <p>先回忆一下：EM 处理有潜变量 z 的极大似然。直接最大化 ℓ(θ) 很难，于是每一轮先造一个下界，再去最大化它。现在可以说清楚：对数似然 = 下界 + KL。KL 非负，所以它确实是下界。</p>
+    <p><em>▶ 第 1 下</em>　E 步：θ 固定，让 q 等于 z 的后验分布，KL 变成 0，下界就贴到了曲线上，两者在当前点相切。</p>
+    <p><em>▶ 第 2 下</em>　M 步：q 固定，沿着下界往上爬，走到最高点，得到新的 θ。这时后验变了，KL 又大于 0，就是图上橙色的这一段。</p>
+    <p><em>▶ 第 3 下</em>　所以对数似然的增量是两部分之和：下界涨了多少，再加上这段 KL，两部分都不为负，这就是 EM 的单调性。正课证明收敛性时，用琴生不等式得到的那个“≥ 0”，其实就是 KL 的非负性。</p>
+    <p><strong>过渡</strong>　性质讲完了。下面面对最实际的问题：KL 算不出来怎么办？</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>分解怎么来的</strong>：f(x, z|θ) = f(x|θ)·f(z|x, θ)，代入下界，log f(x|θ) 与 z 无关，可以提出来，剩下的就是 −KL。</p>
+    <p>· <strong>和 Q 函数的关系</strong>：下界与 Q 函数只差一个与 θ 无关的常数，最大化下界就是最大化 Q。</p>
+    <p>· <strong>图是怎么画的</strong>：用正课的指数分布例子真实计算：Y₁, Y₂ ~ Exp(θ)，只观测到 y₁ = 5，ℓ(θ) = log θ − 5θ，从 0.025 出发依次到 0.044、0.073，极大值点 0.2；横轴是对数刻度。</p>
+    <p>· <strong>和变分推断的关系</strong>：E 步最小化的是反向 KL。这里后验能精确取到，所以能降到 0；取不到时限制 q 的形式，就是变分推断。</p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 第三部分 ═══════════════════ -->
+<section class="slide slide--section" data-title="第三部分 KL 散度的数值估计">
+  <p class="sec-no">第三部分</p>
+  <h2 class="sec-title">KL 散度的数值估计</h2>
+  <p class="sec-sub">无法精确计算时用蒙特卡洛估计，以一道例题串联正课中的几种抽样方法。</p>
+  <div class="sec-bar"></div>
+  <div class="sec-list"><span><i></i>拒绝抽样</span><span><i></i>重要性采样</span><span><i></i>对偶变量法</span></div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>过渡页，约 15 秒</em></p>
+    <p><strong>要点</strong>　章节页，一句话带过。</p>
+    <p><strong>讲稿</strong></p>
+    <p>第三部分用一道去年的期末题，把拒绝抽样、重要性采样、对偶变量法放在同一个问题上比较，看看它们各自的代价。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="为什么需要估计">
+  <div class="deck-header"><span>第三部分 · KL 散度的数值估计</span><span></span></div>
+  <h2 class="slide-title">为什么需要估计</h2>
+  <div class="slide-body">
+    <div class="split w55">
+      <div class="col">
+        <ul class="b1">
+          <li><b>没有闭式解</b>：除正态等少数分布外，一般无法直接计算</li>
+          <li><b>项数太多</b>：大模型整条回答的 KL 要对 $V^T$ 种回答求和
+            <ul class="b2"><li>词表 $V\approx1.5\times10^5$、长度 $T=1000$ 时，约 $10^{5176}$ 项</li></ul></li>
+          <li><b>信息不全</b>：单步 KL 也要对整个词表求和
+            <ul class="b2"><li>完整分布太占存储，训练时通常只保留抽中 token 的概率</li></ul></li>
+          <li><b>蒙特卡洛估计</b>：从 $p$ 抽取 $x_1,\dots,x_n$
+            <div class="eqd">$$\KL(p\|q)=\E_{p}\Big[\log\frac{p(X)}{q(X)}\Big]\approx\frac1n\sum_{i=1}^n\log\frac{p(x_i)}{q(x_i)}$$</div></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="recall">
+          <h6><span class="rc">回顾</span>蒙特卡洛积分</h6>
+          <div class="eqd">$$\mu=\int h(x)f(x)\,dx,\qquad \hat\mu_{MC}=\frac1n\sum_{i=1}^n h(x_i)$$</div>
+          <p>$x_i$ 独立同分布于 $f$，收敛速率 $O(n^{-1/2})$</p>
+          <p>取 $f=p$，$h=\log(p/q)$，即得左边的估计</p>
+        </div>
+        <div class="rule"><span class="rk">难点一</span><span>期望所在的分布难以直接抽样<br><small class="dimr">拒绝抽样、重要性采样（本部分例题）</small></span></div>
+        <div class="rule"><span class="rk">难点二</span><span>估计量的方差太大<br><small class="dimr">方差缩减（第四部分）</small></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1.5 分钟</em></p>
+    <p><strong>要点</strong>　算不出来有三个原因；解决办法是蒙特卡洛，而蒙特卡洛又有两个难点。</p>
+    <p><strong>讲稿</strong></p>
+    <p>为什么需要估计？第一，没有闭式解，除了正态这样的少数情形，积分一般写不出来。第二，项数太多：大模型的一条回答如果有 1000 个 token，词表有 15 万，所有可能的回答是 10 的 5176 次方种，不可能逐个求和。第三，信息不全：就算只看一步，也要对整个词表求和，而完整的概率分布太占存储，训练时通常只留下抽中的那个 token 的概率。</p>
+    <p>办法就是右上角回顾的蒙特卡洛积分：KL 本身就是一个期望，从 p 抽样，对 log(p/q) 求平均就行。</p>
+    <p>但有两个难点。难点一，期望所在的分布可能很难抽样，这一部分的例题就是解决它。难点二，估计量的方差可能很大，留给第四部分。</p>
+    <p><strong>过渡</strong>　先看例题，它正好卡在难点一上。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>10 的 5176 次方</strong>：1000 × log₁₀(1.5 × 10⁵) ≈ 5176。</p>
+    <p>· <strong>整条回答的 KL 和单步 KL 是什么关系</strong>：链式法则：整条回答的 KL，等于各步 KL 之和，再对模型自己生成的前文取期望。所以即使每一步都能精确算，外层的期望仍然只能抽样。</p>
+    <p>· <strong>完整分布有多大</strong>：1000 步 × 15 万个数 = 1.5 亿个，单精度约 600 MB，这只是一条回答。瓶颈主要在存储和传输，不在求和本身。</p>
+    <p>· <strong>方向提醒</strong>：这里和例题都是正向 KL(p‖q)，从 p 抽样；到第四部分会换成反向。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="例题">
+  <div class="deck-header"><span>第三部分 · KL 散度的数值估计</span><span>2025统计计算期末第四大题</span></div>
+  <h2 class="slide-title">例题</h2>
+  <div class="slide-body">
+    <div class="split" style="grid-template-columns:1fr 560px; gap:40px">
+      <div class="col prob">
+        <p><b>设定</b>　目标分布 $P$ 是截断在 $[-5,2]$ 上的正态混合，未归一化密度为</p>
+        <div class="eqd">$$p^*(x)=0.6\,\phi(x;-3,1)+0.4\,\phi(x;0,1),\quad x\in[-5,2]$$</div>
+        <p>其中 $\phi(x;\mu,\sigma^2)$ 为正态密度，$p(x)=p^*(x)/C$，$C=\int_{-5}^{2}p^*(y)\,dy$。参考分布 $Q=N(0,1)$。目标是估计 $\KL(P\|Q)=\E_P\big[\log\frac{p(X)}{q(X)}\big]$。</p>
+        <ol class="qs">
+          <li>用辛普森法则写出 $C$ 的近似 $\hat C$。</li>
+          <li>以 $Q$ 为提议分布做拒绝抽样，要求 $p(x)\le Mq(x)$：(a) 求最小的 $M$；(b) 求期望接受概率。</li>
+          <li>以 $Q$ 为提议分布做重要性采样：(a) 写出估计量 $\hat D_{\mathrm{IS}}$；(b) 与拒绝抽样相比，哪种更可取？</li>
+          <li>利用正态混合的结构，设计直接从 $P$ 抽样的方法。</li>
+          <li>$Q$ 关于 0 对称，考虑对偶变量法：记 $w=p/q$，$h=w\log w$，取 $z_k\sim Q$，令 $\hat D_{\mathrm{AV}}=\frac1N\sum_{k=1}^{N/2}\big[h(z_k)+h(-z_k)\big]$。能否有效降低 (3) 中估计量的方差？</li>
+        </ol>
+      </div>
+      <div class="col">
+        <div class="fig">
+          <h5>目标分布 $P$ 与参考分布 $Q$</h5>
+          <svg id="f-prob" viewBox="0 0 510 330"></svg>
+          <div class="legend">
+            <span><i style="background:var(--cp)"></i>$p(x)$</span>
+            <span><i style="background:var(--cq)"></i>$q(x)$</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1 分钟</em></p>
+    <p><strong>要点</strong>　读懂设定，记住一个关键事实：P 有一半的质量在 Q 几乎到不了的地方。</p>
+    <p><strong>讲稿</strong></p>
+    <p>给大家一点时间读题。目标分布 P 是两个正态的混合，截断在 −5 到 2 上；参考分布 Q 是标准正态；要估计的是 KL(P‖Q)。</p>
+    <p>看右图，蓝色的 P 有一个主峰在 −3 附近，而橙色的 Q 在那里几乎没有概率。请记住这一点，后面每一问的数字都是它造成的。</p>
+    <p>五个小问是一条线：(1) 求归一化常数；(2) 用拒绝抽样；(3) 用重要性采样；(4) 换一个更聪明的抽样方法；(5) 试试用对偶变量降低方差。</p>
+    <p><strong>过渡</strong>　一问一问来，先求归一化常数。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>具体有多少</strong>：P 在 x &lt; −2 上有 51% 的质量，Q 只有 2.3%。</p>
+    <p>· <strong>和原卷的差别</strong>：第 (5) 问的问法有改编：直接给出对偶估计量，问能否有效降低方差。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="例题 (1)">
+  <div class="deck-header"><span>第三部分 · KL 散度的数值估计</span><span>2025统计计算期末第四大题</span></div>
+  <h2 class="slide-title">归一化常数</h2>
+  <div class="slide-body">
+    <div class="ask"><p class="q"><span class="qn">(1)</span>用辛普森法则写出 $C=\int_{-5}^{2}p^*(x)\,dx$ 的近似 $\hat C$。</p></div>
+    <div class="split w55" data-step="1">
+      <div class="col">
+        <ul class="b1">
+          <li><b>节点</b>：$n$ 为偶数，步长 $h=7/n$，$x_i=-5+ih$，$i=0,1,\dots,n$</li>
+          <li><b>辛普森法则</b>：每两个子区间用一条抛物线近似
+            <div class="eqd">$$\hat C=\frac h3\sum_{i=1}^{n/2}\Big[p^*(x_{2i-2})+4p^*(x_{2i-1})+p^*(x_{2i})\Big]$$</div></li>
+          <li><b>精确值</b>：对两个成分分别积分
+            <div class="eqd">$$\begin{aligned}C&=0.6\int_{-5}^{2}\phi(x;-3,1)\,dx+0.4\int_{-5}^{2}\phi(x;0,1)\,dx\\&=0.6\,\big[\Phi(5)-\Phi(-2)\big]+0.4\,\big[\Phi(2)-\Phi(-5)\big]\\&=\Phi(2)-\Phi(-5)\approx0.977250\end{aligned}$$</div>
+            <ul class="b2">
+              <li>第一项标准化：$x+3\in[-2,5]$</li>
+              <li>由对称性，两个方括号相等：$\Phi(5)-\Phi(-2)=\Phi(2)-\Phi(-5)$</li>
+            </ul></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig">
+          <h5>辛普森法则的误差</h5>
+          <table class="t">
+            <tr><th>$n$</th><th>$\hat C$</th><th>误差</th></tr>
+            <tr><td>10</td><td class="num">0.9770406</td><td class="num">$-2.1\times10^{-4}$</td></tr>
+            <tr><td>20</td><td class="num">0.9772393</td><td class="num">$-1.0\times10^{-5}$</td></tr>
+            <tr><td>40</td><td class="num">0.9772490</td><td class="num">$-5.8\times10^{-7}$</td></tr>
+            <tr><td>80</td><td class="num">0.9772495</td><td class="num">$-3.6\times10^{-8}$</td></tr>
+          </table>
+          <p class="fig-cap">误差为 $O(h^4)$：$n$ 加倍，误差约降为原来的 $1/16$</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1 分钟 ｜ 点击 1 下</em></p>
+    <p><strong>要点</strong>　辛普森法则很快就非常准；这道题的 C 其实有精确值，可以拿来验证。</p>
+    <p><strong>讲稿</strong></p>
+    <p>这一问是热身，大家可以先想十几秒。</p>
+    <p><em>▶ 第 1 下</em>　把区间等分成 n 份，每两份用一条抛物线近似，权重是 1、4、1。看右边的表，n = 10 时误差已经只有万分之二，n 每加倍，误差降到约十六分之一，因为它的误差是步长的四次方。</p>
+    <p>其实这里不用数值积分也能算：对两个成分分别积分再标准化，一个对应 −2 到 5，一个对应 −5 到 2，由对称性两者相等，所以 C = Φ(2) − Φ(−5)，约 0.977。</p>
+    <p><strong>过渡</strong>　有了 C，目标密度就完整了，接下来看怎么从它抽样。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>这个巧合有什么用</strong>：两个成分被截掉的质量正好相同。第 (4) 问里还会用到这个事实。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="例题 (2)">
+  <div class="deck-header"><span>第三部分 · KL 散度的数值估计</span><span>2025统计计算期末第四大题</span></div>
+  <h2 class="slide-title">拒绝抽样</h2>
+  <div class="slide-body">
+    <div class="ask"><p class="q"><span class="qn">(2)</span>以 $Q$ 为提议分布，要求 $p(x)\le Mq(x)$ 在 $[-5,2]$ 上恒成立。(a) 求最小的 $M$；(b) 求期望接受概率。</p></div>
+    <div class="split w55" data-step="1">
+      <div class="col">
+        <ul class="b1">
+          <li><b>密度比</b>：两个正态密度相除，指数中的 $x^2$ 抵消
+            <div class="eqd">$$\frac{p(x)}{q(x)}=\frac{0.6\,\phi(x;-3,1)+0.4\,\phi(x;0,1)}{C\,\phi(x;0,1)}=\frac{0.6\,e^{-3x-4.5}+0.4}{C}$$</div>
+            <ul class="b2"><li>关于 $x$ 单调递减，最大值在左端点 $x=-5$</li></ul></li>
+          <li><b>(a)</b> 最小的 $M$ 为 $M^*=\dfrac{p(-5)}{q(-5)}=\dfrac{0.6\,e^{10.5}+0.4}{C}$</li>
+          <li><b>(b)</b> 期望接受概率为 $\dfrac1{M^*}=\dfrac{C}{0.6\,e^{10.5}+0.4}$</li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig">
+          <h5>密度比 $p(x)/q(x)$（对数纵轴）</h5>
+          <svg id="f-ratio" viewBox="0 0 550 330"></svg>
+          <p class="fig-cap">接受概率 $=1/M^*$，即拒绝抽样中的平均接受率 $\alpha$</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1 分钟 ｜ 点击 1 下</em></p>
+    <p><strong>要点</strong>　包络由密度比最大的那一点决定，这里是左端点，M 会非常大。</p>
+    <p><strong>讲稿</strong></p>
+    <p>拒绝抽样要找一个 M，让 M·q 处处盖住 p，所以 M 最小就是密度比的最大值。</p>
+    <p><em>▶ 第 1 下</em>　两个方差相同的正态相除，平方项抵消，只剩一个指数函数，关于 x 单调递减，所以最大值在左端点 −5，代入就得到 M*。期望接受概率就是 1/M*。</p>
+    <p>看右图，注意纵轴是对数刻度：在大部分区域，密度比远远小于 M*，也就是说绝大多数提议都会被拒绝。具体有多小，下一问再算。</p>
+    <p><strong>过渡</strong>　大部分样本都浪费了，能不能不丢？</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>为什么接受概率是 1/M</strong>：提议 x ~ q，以概率 p(x)/(M·q(x)) 接受，对 x 取期望就是 ∫p/M = 1/M。</p>
+    <p>· <strong>单调性后面会用到</strong>：第 (5) 问判断 h 的单调性时，用的就是这里“密度比关于 x 递减”。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="例题 (3)">
+  <div class="deck-header"><span>第三部分 · KL 散度的数值估计</span><span>2025统计计算期末第四大题</span></div>
+  <h2 class="slide-title">重要性采样</h2>
+  <div class="slide-body">
+    <div class="ask"><p class="q"><span class="qn">(3)</span>以 $Q$ 为提议分布。(a) 写出重要性采样估计量 $\hat D_{\mathrm{IS}}$；(b) 与拒绝抽样相比，哪种更可取？</p></div>
+    <div class="split w55">
+      <div class="col">
+        <ul class="b1">
+          <li data-step="1"><b>(a)</b> 记 $w(x)=p(x)/q(x)$，抽取 $x_1,\dots,x_N\sim Q$
+            <div class="eqd">$$\hat D_{\mathrm{IS}}=\frac1N\sum_{k=1}^N w(x_k)\log w(x_k)$$</div>
+            <ul class="b2"><li>区间外 $p=0$，该项记为 0</li></ul></li>
+          <li data-step="2"><b>(b)</b> 重要性采样更可取：拒绝抽样丢弃 99.99% 的提议
+            <ul class="b2"><li>$M^*\approx2.23\times10^4$，接受概率 $1/M^*\approx4.5\times10^{-5}$</li></ul></li>
+        </ul>
+      </div>
+      <div class="col" data-step="2">
+        <div class="fig">
+          <h5>$x&lt;-2$ 区域的概率</h5>
+          <svg id="f-mass" viewBox="0 0 550 270"></svg>
+          <p class="fig-cap">$Q$ 的左尾比 $P$ 轻得多，少数样本的权重极大</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1.5 分钟 ｜ 点击 2 下</em></p>
+    <p><strong>要点</strong>　重要性采样不丢样本，比拒绝抽样好得多，但根本问题没有解决：Q 选得不合适。</p>
+    <p><strong>讲稿</strong></p>
+    <p><em>▶ 第 1 下</em>　重要性采样的想法是：全部留下，用权重 w = p/q 来修正。期望从 P 换到 Q，多出一个权重，所以估计量是 w·log w 的平均。区间外 p 为 0，这一项记作 0。</p>
+    <p><em>▶ 第 2 下</em>　和拒绝抽样比，哪个好？M* 约 2.2 万，接受概率不到万分之一，也就是平均两万多次才留下一个样本，拒绝抽样丢掉了 99.99% 的提议。重要性采样每个样本都用上，显然更可取。</p>
+    <p>但它也不理想。看右图，P 有 51% 的质量在 −2 左边，而 Q 只有 2.3% 的机会抽到那里；偶尔抽到一个，权重就上万。结果被少数几个样本左右，方差仍然很大。</p>
+    <p><strong>过渡</strong>　两种方法的毛病都出在 Q 身上。能不能干脆直接从 P 抽样？</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>到底有多差</strong>：单样本标准差约 188，而真值只有 2.12；有效样本量只有 N 的 0.2% 左右。N = 1 万时标准差仍约 1.9，而且分布右偏，大多数时候会低估。</p>
+    <p>· <strong>C 未知怎么办</strong>：E_Q[p*/q] = C，用同一批样本估计 C 再代回权重，就是自归一化重要性采样。本题 C 已经求出，不需要。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="例题 (4)">
+  <div class="deck-header"><span>第三部分 · KL 散度的数值估计</span><span>2025统计计算期末第四大题</span></div>
+  <h2 class="slide-title">直接抽样</h2>
+  <div class="slide-body">
+    <div class="ask"><p class="q"><span class="qn">(4)</span>利用正态混合的结构，设计直接从 $P$ 抽样的方法。</p></div>
+    <div class="split w55">
+      <div class="col">
+        <ul class="b1" data-step="1">
+          <li><b>步骤</b>
+            <ul class="b2">
+              <li>以概率 0.6 / 0.4 选择成分 $N(-3,1)$ / $N(0,1)$</li>
+              <li>从选中的成分抽取 $y$</li>
+              <li>若 $y\in[-5,2]$ 则接受，否则回到第一步</li>
+            </ul></li>
+          <li><b>正确性</b>：相当于以未截断的混合 $g$ 为提议分布做拒绝抽样
+            <ul class="b2"><li>区间内 $p=g/C$，所以 $M=1/C$，接受概率 $1/M=C\approx0.977$</li></ul></li>
+          <li data-step="2"><b>注意</b>：若选定成分后从截断正态抽样，权重要调整
+            <div class="eqd" style="margin:8px 0 4px">$$p(x)=\frac1C\sum_k\pi_k\phi_k(x)=\sum_k\underbrace{\frac{\pi_kZ_k}{C}}_{\text{新权重}}\cdot\underbrace{\frac{\phi_k(x)}{Z_k}}_{\text{截断正态}},\quad C=\sum_k\pi_kZ_k$$</div>
+            <ul class="b2"><li>$\pi_k$ 为原权重，$Z_k$ 为成分 $k$ 落在 $[-5,2]$ 内的概率</li>
+              <li>本题 $Z_1=Z_2=C$，新权重仍为 0.6 / 0.4</li></ul></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig tight" data-step="1">
+          <h5>提议 $g$ 乘以 $1/C$，恰好盖住目标 $p$</h5>
+          <svg id="f-direct" viewBox="0 0 550 216"></svg>
+          <div class="legend">
+            <span><i style="background:var(--cp)"></i><span>目标 $p$</span></span>
+            <span><i style="background:#94A3B8"></i><span>提议 $g$</span></span>
+            <span><i class="dash" style="color:#334155"></i><span>包络 $g/C$</span></span>
+          </div>
+        </div>
+        <div data-step="3">
+          <table class="t sm slim">
+            <tr><th>方法</th><th>标准误 0.01 所需的抽样次数</th></tr>
+            <tr><td><span style="padding-left:1em">拒绝抽样（提议 $Q$）</span></td><td class="num">$2.1\times10^{9}$</td></tr>
+            <tr><td>重要性采样（提议 $Q$）</td><td class="num">$3.5\times10^{8}$</td></tr>
+            <tr class="em"><td>直接抽样</td><td class="num"><b>$9.6\times10^{4}$</b></td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1.5 分钟 ｜ 点击 3 下</em></p>
+    <p><strong>要点</strong>　利用混合的结构直接抽样，效率提高了几个数量级。</p>
+    <p><strong>讲稿</strong></p>
+    <p><em>▶ 第 1 下</em>　P 是混合分布，就按混合的方式来抽：先以 0.6 和 0.4 的概率选一个成分，从这个正态里抽一个数，落在区间内就接受，落在外面就从头再来。</p>
+    <p>为什么是对的？它其实也是拒绝抽样，只是提议换成了没有截断的混合分布 g。看右图，在区间里 p 就等于 g/C，只要把 g 抬高 2.3%，就正好和 p 重合，只有两侧尾巴会被拒绝，接受概率是 97.7%。和刚才的万分之一对比一下，差别全在提议分布选得好不好。</p>
+    <p><em>▶ 第 2 下</em>　有一个容易错的地方。如果选定成分之后就不再换，一直抽到落进区间为止，那么被截掉得多的成分，占比就应该变小，权重要重新调整。这道题两个成分截掉的一样多，所以恰好不变，但换一个区间就不对了。</p>
+    <p><em>▶ 第 3 下</em>　最后比较代价。要让标准误降到 0.01：拒绝抽样要 21 亿次，重要性采样要 3.5 亿次，直接抽样只要不到 10 万次。</p>
+    <p><strong>过渡</strong>　如果暂时只能从 Q 抽样，还有没有办法把方差降下来？</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>表格怎么算的</strong>：标准误 = 标准差 / √n。直接抽样和拒绝抽样得到的都是 P 的样本，log(p/q) 的标准差约 3.06，需要约 9.4 万个，再除以各自的接受概率；重要性采样的标准差约 188，(188/0.01)² ≈ 3.5 亿。</p>
+    <p>· <strong>换一个区间的例子</strong>：换成 [−3, 2]：第一个成分只剩约 50%，第二个约 97.6%，正确的权重约为 0.43 和 0.57，不再是 0.6 和 0.4。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="例题 (5)">
+  <div class="deck-header"><span>第三部分 · KL 散度的数值估计</span><span>2025统计计算期末第四大题</span></div>
+  <h2 class="slide-title">对偶变量法</h2>
+  <div class="slide-body">
+    <div class="ask"><p class="q"><span class="qn">(5)</span>对偶估计量 $\hat D_{\mathrm{AV}}=\frac1N\sum_{k=1}^{N/2}\big[h(z_k)+h(-z_k)\big]$，$z_k\sim Q$，$h=w\log w$。能否有效降低方差？</p></div>
+    <div class="split w55">
+      <div class="col">
+        <ul class="b1 snug">
+          <li data-step="1"><b>看似可行</b>：$h$ 在支撑集 $[-5,2]$ 上关于 $z$ 单调递减
+            <ul class="b2"><li>$h$ 关于 $w$ 递增（$w\ge0.41>1/e$），$w$ 关于 $z$ 递减（第二问）</li>
+              <li>$z$ 与 $-z$ 一大一小，满足负相关的条件</li></ul></li>
+          <li data-step="2"><b>实际方差</b>：只下降了约 0.012%，为什么？
+            <ul class="b2"><li>取 $N=10^4$：$\Var(\hat D_{\mathrm{IS}})\approx3.5372$，$\Var(\hat D_{\mathrm{AV}})\approx3.5367$</li></ul></li>
+          <li data-step="3"><b>问题一</b>：支撑集以外 $h=0$，抵消不了
+            <ul class="b2"><li>$z&lt;-2$ 时，$h(z)$ 很大，但 $h(-z)=0$</li></ul></li>
+          <li data-step="4"><b>问题二</b>：数值相差悬殊
+            <ul class="b2">
+              <li>两者同时非零只在 $|z|\le2$，这里 $|h|\le3.7$</li>
+              <li>$\E_Q[h^2]$ 的 99.999% 来自 $z&lt;-2$，$h$ 可达 $2.2\times10^5$</li>
+            </ul></li>
+          <li data-step="5"><b>结论</b>：不能，$h(Z)$ 与 $h(-Z)$ 几乎不相关，$\rho\approx-0.00012$</li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="recall slim">
+          <h6><span class="rc">回顾</span>对偶变量法</h6>
+          <p>$\Var(\hat D_{\mathrm{AV}})=(1+\rho)\,\Var(\hat D_{\mathrm{IS}})$，$\rho=\mathrm{Corr}\big(h(Z),h(-Z)\big)$</p>
+          <p>$\rho\lt0$ 时方差降低；若 $h$ 关于 $z$ 单调，则 $\rho\le0$</p>
+        </div>
+        <div class="fig tight" data-step="1">
+          <h5>$h(z)$ 与 $h(-z)$（对数纵轴）</h5>
+          <svg id="f-anti" viewBox="0 0 550 206"></svg>
+        </div>
+        <div class="rule line" data-step="6"><span class="rk">思考</span><span>如何降低方差？提示：$\E_Q[w]=1$<small class="dimr">（第四部分）</small></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 3 分钟 ｜ 点击 6 下</em></p>
+    <p><strong>要点</strong>　对偶变量法的条件看起来满足，实际却几乎无效：负相关是有的，但和巨大的方差相比太弱。</p>
+    <p><strong>讲稿</strong></p>
+    <p>先看右上角的回顾：对偶变量法把方差乘上 (1 + ρ)，ρ 是一对样本的相关系数，越负越好；如果 h 关于 z 单调，ρ 就不会是正的。</p>
+    <p><em>▶ 第 1 下</em>　这道题看上去很合适。h 关于 w 递增，w 关于 z 递减，所以 h 在支撑集上单调递减；z 和 −z 又是一大一小，应该负相关。</p>
+    <p><em>▶ 第 2 下</em>　可是真的算出来，方差从 3.5372 降到 3.5367，只降了万分之一左右。为什么？这里可以停一下，让大家看着图想一想。</p>
+    <p><em>▶ 第 3 下</em>　第一个问题：支撑集以外 h 是 0。看图上 z = −4 这一对，h(z) 有几千，而配对的 4 已经在区间外，h(−z) 只能是 0。它没法更小，也就抵消不了前面那个很大的值。</p>
+    <p><em>▶ 第 4 下</em>　第二个问题：两个值相差太悬殊。两者都不为 0 的中间区域里，h 不超过 3.7；而方差几乎全部来自 z 小于 −2 的部分，那里 h 可以达到 22 万。</p>
+    <p><em>▶ 第 5 下</em>　所以结论是不能。相关系数只有负的万分之一，等于没有。</p>
+    <p><em>▶ 第 6 下</em>　那怎样才能真正降低方差？给一个提示：w 的期望是已知的，等于 1。答案在第四部分。</p>
+    <p><strong>过渡</strong>　第三部分解决了“难以抽样”，留下了“方差太大”。这就是最后一部分的主题。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>为什么 h 关于 w 递增</strong>：h = w·log w 的导数是 log w + 1，w &gt; 1/e ≈ 0.37 时为正；支撑集上 w 最小是 w(2) ≈ 0.41，刚好满足。</p>
+    <p>· <strong>负相关到底有多弱</strong>：协方差约 −4.41，大约就是 −μ²（μ ≈ 2.12 是真值），因为 h(−z) 最小只能到 0 附近；而单样本方差约 35371.5，相除得 −0.00012。</p>
+    <p>· <strong>严格说条件满足吗</strong>：不完全满足：单调性要在抽样分布 Q 的整个范围上成立，而 h 在支撑集外是 0。[−5, 5] 以外两者都是 0，概率只有 5.7 × 10⁻⁷，所以图只画到这里。</p>
+    <p>· <strong>方差是模拟的吗</strong>：不是，是数值积分的结果。估计量尾部极重，重复模拟得到的标准差每次差别很大，不适合用来比较。</p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 第四部分 ═══════════════════ -->
+<section class="slide slide--section" data-title="第四部分 估计量与方差缩减">
+  <p class="sec-no">第四部分</p>
+  <h2 class="sec-title">估计量与方差缩减</h2>
+  <p class="sec-sub">只能从 $q$ 抽样、只知道每个样本的概率比时，如何构造低方差的 KL 估计量。</p>
+  <div class="sec-bar"></div>
+  <div class="sec-list"><span><i></i>三种估计量</span><span><i></i>控制变量法</span><span><i></i>大模型训练</span></div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>过渡页，约 15 秒</em></p>
+    <p><strong>要点</strong>　章节页，一句话带过；提醒方向要换了。</p>
+    <p><strong>讲稿</strong></p>
+    <p>第四部分换一个设定：只能从 q 抽样，对每个样本只知道两个概率的比值，这正是大模型训练里的情形。目标也从正向 KL 换成反向 KL。我们依次看三种估计量，看方差是怎么一步步降下来的。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="估计量 k1">
+  <div class="deck-header"><span>第四部分 · 估计量与方差缩减</span><span></span></div>
+  <h2 class="slide-title">朴素估计量 $k_1$</h2>
+  <div class="slide-body">
+    <div class="rule"><span class="rk">设定</span><span>从 $q$ 抽样 $x\sim q$，能算出概率比 $r=\dfrac{p(x)}{q(x)}$，估计 $\KL(q\|p)=\E_q[-\log r]$ <span class="dimr">（反向 KL）</span></span></div>
+    <div class="split w55">
+      <div class="col">
+        <ul class="b1">
+          <li><b>估计量</b>
+            <div class="eqd">$$k_1=-\log r=\log\frac{q(x)}{p(x)}$$</div></li>
+          <li><b>无偏</b>：$\E_q[k_1]=\KL(q\|p)$</li>
+          <li><b>方差大</b>：单个样本可正可负，而 KL 总是非负
+            <ul class="b2">
+              <li>例：$q=N(0,1)$，$p=N(0.1,1)$，真值 $0.005$</li>
+              <li>$k_1=\tfrac12\big[(x-0.1)^2-x^2\big]=-0.1x+0.005\sim N(0.005,\,0.1^2)$</li>
+              <li>约 48% 的样本为负，标准差是真值的 20 倍</li>
+            </ul></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig">
+          <h5>300 个样本的 $k_1$ 取值</h5>
+          <svg id="f-k1" viewBox="0 0 550 330"></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1.5 分钟</em></p>
+    <p><strong>要点</strong>　最直接的估计量 k₁ 无偏，但方差太大，单个样本几乎没有信息。</p>
+    <p><strong>讲稿</strong></p>
+    <p>先看设定。从 q 抽样，能算出概率比 r = p/q，要估计的是反向 KL，也就是 −log r 的期望。r 和例题里的权重 w 是同一个量，只是换了个名字。</p>
+    <p>最直接的做法是每个样本取 −log r，这就是 k₁，它当然无偏。</p>
+    <p>问题是方差。看一个例子：q 是标准正态，p 的均值只差 0.1，真值是 0.005。代进去化简，k₁ 是 x 的线性函数，服从均值 0.005、标准差 0.1 的正态分布。波动是真值的 20 倍。</p>
+    <p>右图是 300 个样本：一半左右是负的，可是 KL 明明不可能为负；真值那条虚线完全淹没在噪声里。</p>
+    <p><strong>过渡</strong>　能不能找一个不会为负、波动又小的估计量？</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>为什么 r 看起来是反的</strong>：−log(p/q) = log(q/p)，负号把它翻了过来。r 定义成 p/q，是为了 q 在分母上，使 E_q[r] = 1，后面两页都要用。</p>
+    <p>· <strong>k₁ 的推导</strong>：两个正态相除，系数约掉，剩下 ½[(x − μ)² − x²] = −μx + μ²/2，代入 μ = 0.1。为负的概率是 Φ(−0.05) ≈ 48%。</p>
+    <p>· <strong>越接近越难估</strong>：标准差是 μ，真值是 μ²/2，比值是 2/μ：两个分布越接近，相对的波动反而越大。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="估计量 k2">
+  <div class="deck-header"><span>第四部分 · 估计量与方差缩减</span><span></span></div>
+  <h2 class="slide-title">平方估计量 $k_2$</h2>
+  <div class="slide-body">
+    <div class="split w55">
+      <div class="col">
+        <ul class="b1">
+          <li><b>思路</b>：记 $u=\log r$，$p\approx q$ 时 $u\approx0$，对 $e^u$ 作泰勒展开
+            <div class="eqd">$$1=\sum_x q(x)\frac{p(x)}{q(x)}=\E_q[r]=\E_q[e^u]\approx1+\E_q[u]+\tfrac12\,\E_q[u^2]$$</div>
+            <ul class="b2"><li>移项得 $\KL(q\|p)=-\E_q[u]\approx\tfrac12\,\E_q[u^2]$</li></ul></li>
+          <li><b>估计量</b>：取右边期望中的单个样本，总是非负
+            <div class="eqd">$$k_2=\frac12(\log r)^2$$</div></li>
+          <li><b>方差小</b>：$p\approx q$ 时，$k_1=-u$ 是一阶小量，$k_2=\tfrac12u^2$ 是二阶小量
+            <ul class="b2">
+              <li>本例 $q=N(0,1)$，$p=N(\mu,1)$：$\Var(k_1)=\mu^2$，$\Var(k_2)=\dfrac{\mu^4}{2}+\dfrac{\mu^6}{4}$</li>
+              <li>取 $\mu=0.1$，标准差分别为 0.1 与 0.007</li>
+              <li>标准误降到真值的 10%，$k_1$ 需 4 万个样本，$k_2$ 约需 200 个</li>
+            </ul></li>
+          <li><b>有偏</b>：略去了三阶以上的项，但 $p\approx q$ 时偏差很小
+            <ul class="b2"><li>本例的相对偏差为 $\mu^2/4$，$\mu=0.1$ 时仅 0.25%</li></ul></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig">
+          <h5>同一批样本的 $k_2$ 取值</h5>
+          <svg id="f-k2" viewBox="0 0 550 330"></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 2 分钟</em></p>
+    <p><strong>要点</strong>　k₂ 来自泰勒展开，方差小了两百倍，代价是有一点偏差。</p>
+    <p><strong>讲稿</strong></p>
+    <p>k₂ 是 log r 平方的一半。它不是为了非负硬凑出来的平方，我们来看它从哪里来。</p>
+    <p>出发点是 r 的期望等于 1：q 乘 p/q，约掉 q，就是 p 的总和。再把 r 写成 e 的 u 次方，p 和 q 接近时 u 很小，展开到二阶，两边的 1 消掉，就得到：KL 约等于 u 平方期望的一半。所以 ½ 是展开的二次项系数，平方来自 u²，非负是顺带的好处。</p>
+    <p>方差为什么小？k₁ 是 u 的一次项，k₂ 是二次项，u 很小时平方就更小。在这个例子里，标准差从 0.1 降到 0.007。想让标准误降到真值的 10%，k₁ 要 4 万个样本，k₂ 只要大约 200 个。</p>
+    <p>看右图，同一批样本、同样的纵轴，和上一页翻回去对比一下，几乎压成了一条线。上面的小图是把纵轴放大，可以看到全部非负。</p>
+    <p>代价是有偏，因为展开时丢掉了三阶以上的项。这个例子里偏差只有 0.25%，但 p 和 q 相差大时就不能忽略了。</p>
+    <p><strong>过渡</strong>　方差小但有偏。能不能两样都要：方差小，又没有偏差？</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>方差公式的适用范围</strong>：只适用于 q = N(0,1)、p = N(μ,1) 这个例子。u ~ N(−μ²/2, μ²)，所以 Var(½u²) = μ⁴/2 + μ⁶/4。“一阶、二阶小量”的说法对一般的 p ≈ q 都成立。</p>
+    <p>· <strong>图上的红线</strong>：红线是 k₂ 的期望。真实值 0.0050125 与 0.005 按比例画会完全重合，图上的间距是有意拉开的示意，数值以图例为准。</p>
+    <p>· <strong>f 散度的视角（有人感兴趣再讲）</strong>：−log r 和 ½(log r)² 都是凸函数在 r = 1 处取 0、二阶导数为 1 的情形，对应的 f 散度在 p ≈ q 时二阶近似相同，与费希尔信息有关。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="估计量 k3">
+  <div class="deck-header"><span>第四部分 · 估计量与方差缩减</span><span></span></div>
+  <h2 class="slide-title">控制变量估计量 $k_3$</h2>
+  <div class="slide-body">
+    <div class="split w55">
+      <div class="col">
+        <div class="recall">
+          <h6><span class="rc">回顾</span>控制变量法</h6>
+          <div class="eqd">$$\hat\mu_{CV}=\hat\mu_{MC}+\lambda\,(\hat\theta_{MC}-\theta),\qquad \lambda_{\mathrm{opt}}=-\frac{\Cov(\hat\mu_{MC},\hat\theta_{MC})}{\Var(\hat\theta_{MC})}$$</div>
+          <p>需要一个期望 $\theta$ 已知、并与 $\hat\mu_{MC}$ 相关的量</p>
+        </div>
+        <ul class="b1">
+          <li><b>控制变量</b>：取 $c=r$，它的期望已知
+            <div class="eqd">$$\E_q[r]=\sum_x q(x)\frac{p(x)}{q(x)}=\sum_x p(x)=1$$</div>
+            <ul class="b2"><li>对任意 $\lambda$，$-\log r+\lambda(r-1)$ 都<b>无偏</b></li></ul></li>
+          <li><b>估计量</b>：取 $\lambda=1$，由 $\log r\le r-1$ 保证非负
+            <div class="eqd">$$k_3=(r-1)-\log r$$</div></li>
+          <li><b>方差小</b>：$p\approx q$ 时，$\log r\approx r-1$，$\lambda=1$ 接近最优
+            <div class="eqd">$$\lambda_{\mathrm{opt}}=-\frac{\Cov(-\log r,\,r)}{\Var(r)}=\frac{\Cov(\log r,\,r)}{\Var(r)}\approx\frac{\Cov(r-1,\,r)}{\Var(r)}=1$$</div></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig">
+          <h5>同一批样本的 $k_3$ 取值</h5>
+          <svg id="f-k3" viewBox="0 0 550 250"></svg>
+        </div>
+        <div class="fig" data-step="1">
+          <h5>回到例题 (3) ：以 $w$（即 $r$）为控制变量，$\E_Q[w]=1$</h5>
+          <table class="t sm">
+            <tr><th>估计量</th><th>均值</th><th>标准差</th></tr>
+            <tr><td>重要性采样 $\hat D_{\mathrm{IS}}$<small>（$w\log w$，非 $-\log r$）</small></td><td class="num">2.12</td><td class="num">1.87</td></tr>
+            <tr class="em"><td>$\hat D_{\mathrm{IS}}+\lambda_{\mathrm{opt}}(\bar w-1)$，$\lambda_{\mathrm{opt}}\approx-8.4$</td><td class="num">2.12</td><td class="num"><b>0.29</b></td></tr>
+          </table>
+          <p class="fig-cap">真值 2.117；每次 $N=10^4$，重复模拟 4000 次</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 2.5 分钟 ｜ 点击 1 下</em></p>
+    <p><strong>要点</strong>　用 r − 1 作控制变量，得到无偏、非负、方差小的 k₃，同时回答第 23 页的思考题。</p>
+    <p><strong>讲稿</strong></p>
+    <p>先回顾正课的控制变量法：找一个期望已知、又和估计量相关的量，用它的误差去修正估计量，λ 控制修正多少。</p>
+    <p>这里现成就有一个：r 的期望是 1。上一页用它做近似，这一页用它做精确的修正。所以不管 λ 取多少，加上 λ(r − 1) 都不影响期望，始终无偏。</p>
+    <p>λ 取多少好？取 1，得到 k₃ = (r − 1) − log r。它非负，因为 log r ≤ r − 1，这正是第 12 页切线和对数之间的那条缝隙。</p>
+    <p>方差也小。把最优 λ 的公式套进来，p 和 q 接近时 log r 近似等于 r − 1，比值约等于 1，所以取 1 几乎就是最优的。看右图，和 k₂ 一样压成一条线。</p>
+    <p><em>▶ 第 1 下</em>　现在回到第 23 页的思考题。例题里 w 就是 r，期望也是 1，拿它作控制变量，标准差从 1.87 降到 0.29，而第 23 页的对偶变量几乎一点没降。注意两点：例题估计的是 w·log w，不是 −log r；而且 P、Q 相差很大，所以用的是最优的 λ，约 −8.4，不是 1。</p>
+    <p><strong>过渡</strong>　三个估计量都有了，放在一起比较一下，看看它们什么时候好用，什么时候不好用。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>为什么波动能抵消</strong>：−log r 的波动几乎就是 −(r − 1) 的波动，加上 1 倍的 (r − 1) 正好抵消一阶部分，只剩二阶小量，所以方差和 k₂ 差不多。</p>
+    <p>· <strong>例题用 λ = ±1 会怎样</strong>：例题方向不同，保证非负的是 λ = −1。N = 1 万时理论标准差：不修正 1.88，λ = −1 为 1.66，最优 λ 为 0.29。相差大时固定取 ±1 基本没用。表格里的 1.87 是模拟结果，与理论值 1.88 略有出入。</p>
+    <p>· <strong>最优 λ 实际中怎么得到</strong>：用样本协方差估计。例题尾部很重，在同一批样本上估计 λ 会带来偏差（均值降到约 1.93），可以另抽一批样本来估计。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="反向 KL 的三种估计量" data-pdf="d2=0.1 | d2=0.5 | d2=1 | d2=2">
+  <div class="deck-header"><span>第四部分 · 估计量与方差缩减</span><span></span></div>
+  <h2 class="slide-title">反向 KL 的三种估计量</h2>
+  <div class="slide-body tight">
+    <div class="split" style="grid-template-columns:560px 1fr; gap:36px">
+      <div class="col">
+        <div class="rule" style="font-size:22px"><span class="rk">设定</span><span>$q=N(0,1)$，$p=N(\mu,1)$，KL 真值 $\mu^2/2$</span></div>
+        <div class="btns" id="d2-mu">
+          <button class="btn" data-mu="0.1">$\mu=0.1$</button>
+          <button class="btn" data-mu="0.5">$\mu=0.5$</button>
+          <button class="btn" data-mu="1">$\mu=1$</button>
+          <button class="btn" data-mu="2">$\mu=2$</button>
+          <button class="btn ghost" id="d2-re">重新抽样</button>
+        </div>
+        <table class="t sm slim" id="d2-tab">
+          <tr><th>估计量</th><th>偏差 / 真值</th><th>标准差 / 真值</th></tr>
+          <tr><td class="ck1"><b>$k_1$</b></td><td class="num"></td><td class="num"></td></tr>
+          <tr><td class="ck2"><b>$k_2$</b></td><td class="num"></td><td class="num"></td></tr>
+          <tr><td class="ck3"><b>$k_3$</b></td><td class="num"></td><td class="num"></td></tr>
+          <tr><td>$k_1+\lambda_{\mathrm{opt}}(r-1)$</td><td class="num"></td><td class="num"></td></tr>
+        </table>
+        <p class="note" id="d2-note"></p>
+        <ul class="b2 cmp">
+          <li data-step="1">$p\approx q$ 时，$k_2\approx k_3$，方差都远小于 $k_1$
+            <ul class="b3"><li>记 $u=\log r$，$k_3=e^u-1-u=\tfrac12u^2+o(u^2)\approx k_2$</li></ul></li>
+          <li data-step="2">$\mu>1.1$ 时，$k_2$、$k_3$ 的方差将反超 $k_1$</li>
+          <li data-step="2">$k_2$ 的偏差也将增大，$k_3$ 仍保持无偏</li>
+          <li data-step="2">改用 $\lambda_{\mathrm{opt}}$，方差始终更小，但不保证非负</li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig">
+          <h5>前 $n$ 个样本的均值 / 真值</h5>
+          <svg id="d2-plot" viewBox="0 0 860 470"></svg>
+          <div class="legend">
+            <span><i style="background:var(--k1)"></i>$k_1$</span>
+            <span><i style="background:var(--k2)"></i>$k_2$</span>
+            <span><i style="background:var(--k3)"></i>$k_3$</span>
+            <span style="color:#64748B"><i class="dash" style="color:#64748B"></i>真值</span>
+            <span><i style="height:14px;background:#CBD5E1"></i><span>色带：± 1 个标准差</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 2.5 分钟 ｜ 点击 2 下</em></p>
+    <p><strong>要点</strong>　p ≈ q 时 k₂、k₃ 远好于 k₁；相差大时会反超，这时要用 λ_opt。</p>
+    <p><strong>讲稿</strong></p>
+    <p>这一页边演示边讲。右图的细线是一次模拟，色带是正负一个标准差的范围，随着样本增多而收窄。</p>
+    <p>先看 μ = 0.1。红色的喇叭口就是 k₁，样本很多了还在晃；k₂、k₃ 只有中间窄窄的一条，而且两条线几乎重合。</p>
+    <p>再点 μ = 1。紫色的 k₂ 停在偏高的位置，这就是偏差，已经有 25%；k₃ 还是回到真值。</p>
+    <p>最后点 μ = 2。情况反过来了：绿色的色带比红色的还宽，k₂ 干脆收敛到真值的两倍。</p>
+    <p><em>▶ 第 1 下</em>　总结一下。p 和 q 接近时，k₂ 和 k₃ 几乎相等：k₃ 展开后的第一项就是 k₂，两者方差都远小于 k₁。</p>
+    <p><em>▶ 第 2 下</em>　相差大的时候，这个例子里 μ 超过大约 1.1，两者的方差反而超过 k₁；k₂ 的偏差也变大，k₃ 仍然无偏。补救办法是改用最优的 λ，方差始终更小，只是不再保证非负。</p>
+    <p><strong>过渡</strong>　以上都是反向 KL。同样的方法能不能用来估计正向 KL？</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>方差的公式和分界点</strong>：Var(k₁) = μ²，Var(k₂) = μ⁴/2 + μ⁶/4，Var(k₃) = exp(μ²) − 1 − μ²。与 k₁ 相等的点：k₂ 是 √(√5 − 1) ≈ 1.11，k₃ 约 1.12。1.1 是近似值，也只适用于这个例子。</p>
+    <p>· <strong>k₃ 为什么会反超</strong>：它含有 r，r 的尾部很重，偶尔取到极大的值，和例题里的权重是同一个问题。</p>
+    <p>· <strong>为什么 λ_opt 始终更小</strong>：k₁ + λ(r − 1) 这一族里，k₁ 对应 λ = 0，k₃ 对应 λ = 1，λ_opt 是其中方差最小的，自然不比它们差。k₂ 不在这一族里，是直接比较公式得到的。</p>
+    <p>· <strong>演示提醒</strong>：表格是理论值，不随抽样变化。“重新抽样”只换右边的细线，μ = 0.1 时红线可能超出图外，属于正常。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="正向 KL 的估计量">
+  <div class="deck-header"><span>第四部分 · 估计量与方差缩减</span><span></span></div>
+  <h2 class="slide-title">正向 KL 的估计量</h2>
+  <div class="slide-body">
+    <div class="split w55">
+      <div class="col">
+        <ul class="b1">
+          <li><b>目标</b>：仍从 $q$ 抽样，改为估计 $\KL(p\|q)$
+            <div class="eqd">$$\KL(p\|q)=\sum_x q(x)\,\frac{p(x)}{q(x)}\log\frac{p(x)}{q(x)}=\E_q[r\log r]$$</div>
+            <ul class="b2"><li>即例题 (3) 的重要性采样 $w\log w$，无偏但可能为负</li></ul></li>
+          <li><b>控制变量</b>：仍用 $r$，取 $\lambda=-1$，无偏且非负
+            <div class="eqd">$$r\log r-(r-1)\ \ge\ 0$$</div></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig tight">
+          <h5>单个样本的取值（横轴为 $r$）</h5>
+          <svg id="f-fwd" viewBox="0 0 550 206"></svg>
+          <div class="legend">
+            <span><i style="background:#94A3B8"></i>$r\log r$</span>
+            <span><i style="background:var(--cp)"></i>$r\log r-(r-1)$</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <table class="t sm slim" data-step="1">
+      <tr><th style="width:21%">估计目标</th><th>估计量（$x\sim q$，$r=p(x)/q(x)$）</th><th style="width:12%">无偏</th><th style="width:14%">逐样本非负</th><th style="width:18%">$p\approx q$ 时的方差</th></tr>
+      <tr><td>反向 $\KL(q\|p)$</td><td>$k_1=-\log r$</td><td class="up">是</td><td class="dn">否</td><td class="dn">大</td></tr>
+      <tr><td>反向 $\KL(q\|p)$</td><td>$k_2=\frac12(\log r)^2$</td><td class="dn">否</td><td class="up">是</td><td class="up">小</td></tr>
+      <tr class="hl"><td>反向 $\KL(q\|p)$</td><td>$k_3=(r-1)-\log r$</td><td class="up">是</td><td class="up">是</td><td class="up">小</td></tr>
+      <tr><td>正向 $\KL(p\|q)$</td><td>$r\log r$</td><td class="up">是</td><td class="dn">否</td><td class="dn">大</td></tr>
+      <tr class="hl"><td>正向 $\KL(p\|q)$</td><td>$r\log r-(r-1)$</td><td class="up">是</td><td class="up">是</td><td class="up">小</td></tr>
+    </table>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1.5 分钟 ｜ 点击 1 下</em></p>
+    <p><strong>要点</strong>　换成正向 KL，控制变量还是同一个，只是 λ 变成 −1。</p>
+    <p><strong>讲稿</strong></p>
+    <p>样本还是从 q 来，但要估计正向 KL。期望本来在 p 下，换到 q 下要乘上权重 r，所以变成 r·log r，这就是例题里的 w·log w。它无偏，但单个样本可能为负，就是右图灰色曲线在 0 以下的那一段。</p>
+    <p>控制变量还是 r，这次取 λ = −1，减去 r − 1，得到蓝色的曲线，同样无偏而且非负。</p>
+    <p><em>▶ 第 1 下</em>　用一张表把五个估计量放在一起。蓝底的两行是两个方向各自的最佳选择：无偏、非负，p 和 q 接近时方差也小。它们用的是同一个控制变量，只是系数的符号不同。</p>
+    <p><strong>过渡</strong>　工具都齐了，最后看看大模型训练里实际用的是哪一个。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>为什么 λ 是 −1</strong>：p ≈ q 时 r·log r ≈ r − 1，波动和 r − 1 同向，所以要减；反向时 −log r ≈ −(r − 1)，方向相反，所以要加。</p>
+    <p>· <strong>非负性怎么证</strong>：在 log t ≤ t − 1 中取 t = 1/r，两边乘 r 再移项。</p>
+    <p>· <strong>布雷格曼散度（有人感兴趣再讲）</strong>：这种“凸函数减去它在 r = 1 处的切线”的构造叫布雷格曼散度，可以统一两个方向，Schulman 的原文有介绍。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="大模型训练中的 KL">
+  <div class="deck-header"><span>第四部分 · 估计量与方差缩减</span><span></span></div>
+  <h2 class="slide-title">大模型训练中的 KL 估计</h2>
+  <div class="slide-body">
+    <div class="split" style="grid-template-columns:minmax(0,1fr) 730px; gap:40px">
+      <div class="col">
+        <ul class="b1">
+          <li><b>目标</b>：提高奖励 $R$，同时不偏离参考模型太远
+            <div class="eqd">$$\max_\theta\ \E_{y\sim\pi_\theta}[R(y)]-\beta\,\KL(\pi_\theta\|\pi_{\mathrm{ref}})$$</div>
+            <ul class="b2"><li>即反向 KL：$q=\pi_\theta$，$p=\pi_{\mathrm{ref}}$</li></ul></li>
+          <li data-step="1"><b>概率比</b>：样本是模型生成的回答，逐 token 计算
+            <div class="eqd">$$r_t=\frac{\pi_{\mathrm{ref}}(y_t\mid x,y_{&lt;t})}{\pi_\theta(y_t\mid x,y_{&lt;t})}$$</div>
+            <ul class="b2"><li>仅需抽中 token 的概率，不用保存完整分布</li>
+              <li>两个模型通常很接近，$k_2$、$k_3$ 的方差小</li></ul></li>
+        </ul>
+      </div>
+      <div class="col" data-step="2">
+        <table class="t">
+          <tr><th style="width:32.5%">方法</th><th style="width:18.5%">估计量</th><th>用法</th></tr>
+          <tr><td class="l">PPO<br><small>InstructGPT，2022</small></td><td>$k_1$</td><td class="l">作为惩罚加到奖励中</td></tr>
+          <tr><td class="l">GRPO<br><small>DeepSeekMath，2024</small></td><td>$k_3$</td><td class="l">直接加到损失函数中</td></tr>
+          <tr><td class="l">DAPO<br><small>2025</small></td><td>不使用</td><td class="l">允许模型远离参考模型</td></tr>
+          <tr class="hl"><td class="l">DeepSeek-V3.2<br><small>2025</small></td><td>$\dfrac{\pi_\theta}{\pi_{\mathrm{old}}}\cdot k_3$</td><td class="l">乘以重要性权重<small>（样本来自旧模型）</small></td></tr>
+        </table>
+        <div class="rule line" data-step="3"><span class="rk">思考</span><span>$k_3$ 已经无偏，为什么还要乘 $\pi_\theta/\pi_{\mathrm{old}}$ ？</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1.5 分钟 ｜ 点击 3 下</em></p>
+    <p><strong>要点</strong>　大模型强化学习里的 KL 就是反向 KL，k₁、k₃ 都有人用，最新的做法还多乘了一个权重。</p>
+    <p><strong>讲稿</strong></p>
+    <p>没有学过强化学习也没关系，只要知道目标：让模型的回答得到更高的奖励，同时不要偏离原来的参考模型太远。“不要太远”就用 KL 来惩罚，而且是反向 KL：q 是正在训练的模型，p 是参考模型。</p>
+    <p><em>▶ 第 1 下</em>　样本就是模型自己生成的回答，对每个 token 算一次概率比。前面的铺垫在这里都用上了：只需要抽中 token 的概率，解决了信息不全；两个模型通常很接近，正好落在 k₂、k₃ 方差小的范围。</p>
+    <p><em>▶ 第 2 下</em>　看几个有代表性的方法。PPO 用 k₁，加在奖励里；GRPO 用 k₃，直接加在损失里；DAPO 干脆不要这一项。最后一行 DeepSeek-V3.2 比较特别，在 k₃ 前面又乘了一个重要性权重。</p>
+    <p><em>▶ 第 3 下</em>　这里留一个问题：k₃ 已经无偏了，为什么还要乘这个比值？</p>
+    <p><strong>过渡</strong>　答案不在估计值上，而在梯度上。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>资料出处</strong>：GRPO 见 DeepSeekMath（2024），文中引用了 Schulman 的博客；DeepSeek-V3.2 见 2025 年 12 月技术报告第 3.1 节；DAPO 的理由是长链推理训练中模型本来就要远离初始模型。</p>
+    <p>· <strong>k₂ 有人用吗</strong>：有。常用的训练框架 verl 三种都提供，配置项 kl_loss_type 里 kl 是 k₁，mse 是 k₂，low_var_kl 是 k₃。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="估计量的梯度">
+  <div class="deck-header"><span>第四部分 · 估计量与方差缩减</span><span></span></div>
+  <h2 class="slide-title">估计量的梯度</h2>
+  <div class="slide-body">
+    <div class="split" style="grid-template-columns:minmax(0,1fr) 600px; gap:40px">
+      <div class="col">
+        <ul class="b1">
+          <li><b>问题</b>：训练用的是梯度，而 $q_\theta$ 既是抽样分布，又在 $k$ 中
+            <div class="eqd">$$\nabla_\theta\,\E_{q_\theta}[k]=\underbrace{\E_{q_\theta}[k\,s]}_{\text{分布变化}}+\underbrace{\E_{q_\theta}[\nabla_\theta k]}_{\text{取值变化}}$$</div>
+            <ul class="b2"><li>$q_\theta$ 即上一页的 $\pi_\theta$，$s=\nabla_\theta\log q_\theta$</li></ul></li>
+          <li data-step="1"><b>$k_3$ 作为损失</b>：样本固定，求导只得到第二项
+            <div class="eqd">$$\E_{q_\theta}[\nabla_\theta k_3]=\E_{q_\theta}[(1-r)\,s]=-\sum_x p\,\nabla_\theta\log q_\theta=\nabla_\theta\KL(p\|q_\theta)$$</div>
+            <ul class="b2"><li>变成了正向 KL 的梯度，$p\approx q$ 时两者相近</li></ul></li>
+          <li data-step="2"><b>修正</b>：乘以重要性权重 $\rho=q_\theta/q_{\mathrm{old}}$
+            <div class="eqd">$$\nabla_\theta(\rho\,k_3)=\rho\,(k_3\,s+\nabla_\theta k_3)$$</div>
+            <ul class="b2"><li>即使 $\rho=1$，它的梯度 $\rho\,s$ 也不为 0，补上了第一项</li></ul></li>
+        </ul>
+      </div>
+      <div class="col" data-step="3">
+        <table class="t">
+          <tr><th>用法</th><th>梯度的期望</th><th style="width:21%">无偏</th></tr>
+          <tr><td class="l">$k_1$ 作为损失</td><td>$0$</td><td class="dn">否</td></tr>
+          <tr><td class="l">$k_1$ 加到奖励中<small>（PPO）</small></td><td>$\nabla\KL(q_\theta\|p)$</td><td class="up">是</td></tr>
+          <tr><td class="l">$k_2$ 作为损失</td><td>$\nabla\KL(q_\theta\|p)$</td><td class="up">是</td></tr>
+          <tr><td class="l">$k_3$ 作为损失<small>（GRPO）</small></td><td>$\nabla\KL(p\|q_\theta)$</td><td class="dn">否</td></tr>
+          <tr class="hl"><td class="l">$\rho\,k_3$ 作为损失<small>（V3.2）</small></td><td>$\nabla\KL(q_\theta\|p)$</td><td class="up">是</td></tr>
+        </table>
+        <div class="keyline" style="text-align:center">估计值无偏，不等于<b>梯度</b>无偏</div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1.5 分钟 ｜ 点击 3 下</em></p>
+    <p><strong>要点</strong>　估计值无偏，不等于梯度无偏；乘上重要性权重，才能补回漏掉的那一项。（时间紧时只讲右边的表格）</p>
+    <p><strong>讲稿</strong></p>
+    <p>训练真正用的是梯度。对 k 的期望求导，θ 出现在两个地方：抽样的分布里有它，k 本身也有它。所以按乘积求导有两项：一项来自分布的变化，一项来自取值的变化。</p>
+    <p><em>▶ 第 1 下</em>　可是训练时样本已经抽好、当作固定的数，自动求导看不到“换了 θ，样本也会变”，只算得到第二项。对 k₃ 来说，这一项恰好变成了正向 KL 的梯度，方向换了。好在 p 和 q 接近时两个方向差不多，所以 GRPO 实际中也能用。</p>
+    <p><em>▶ 第 2 下</em>　修正的办法就是乘上 ρ，即新旧模型的概率比。即使它的数值等于 1，它的梯度也不是 0，求导时正好把漏掉的第一项补了回来。这就回答了上一页的问题。</p>
+    <p><em>▶ 第 3 下</em>　表格总结了五种用法。记住一句话就够了：估计值无偏，不等于梯度无偏。</p>
+    <p><strong>过渡</strong>　最后把今天的内容收一下。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>第二项怎么算</strong>：r = p/q，∇r = −r·s，所以 ∇k₃ = (1 − r)·s。s 的期望是 0，r·s 的期望是 Σ p·∇log q，合起来就是 ∇KL(p‖q)。</p>
+    <p>· <strong>k₁ 为什么一个是 0、一个是对的</strong>：k₁ 作为损失，只剩第二项，即 s 的期望，等于 0，没有任何惩罚作用；加到奖励里，用的是第一项 E[k₁·s]，而 k₁ 的第二项本来就是 0，所以正好完整。</p>
+    <p>· <strong>k₂ 有偏，为什么梯度反而无偏</strong>：∇k₂ = k₁·s，期望恰好就是反向 KL 的梯度。所以值和梯度要分开看。</p>
+    <p>· <strong>样本来自旧模型时</strong>：ρ 同时也是重要性权重，在旧模型下取期望，得到的仍是正确的梯度，和例题 (3) 是同一个想法。表中结论与 Liu et al.（2025）一致。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="总结">
+  <h2 class="slide-title">总结</h2>
+  <div class="slide-body roomy sum">
+    <div class="chain">
+      <div class="chain-box"><span class="t">信息量</span><span class="d">$-\log p(x)$：意外程度</span></div>
+      <div class="chain-arrow">→</div>
+      <div class="chain-box"><span class="t">熵</span><span class="d">$\E_p[-\log p]$：平均码长下界</span></div>
+      <div class="chain-arrow">→</div>
+      <div class="chain-box"><span class="t">交叉熵</span><span class="d">$\E_p[-\log q]$：按 $q$ 编码</span></div>
+      <div class="chain-arrow">→</div>
+      <div class="chain-box em"><span class="t">KL 散度</span><span class="d">两者之差：多花的比特</span></div>
+    </div>
+    <div class="cards3">
+      <div class="card3">
+        <h4><small>性质</small>非负与方向</h4>
+        <ul>
+          <li>KL 非负，EM 的单调性由此而来</li>
+          <li>正向 KL 从 $p$ 采样，覆盖全部的峰</li>
+          <li>反向 KL 从 $q$ 采样，锁定一个峰</li>
+          <li>监督微调用正向，强化学习用反向</li>
+        </ul>
+      </div>
+      <div class="card3">
+        <h4><small>估计</small>抽样与方差</h4>
+        <ul>
+          <li>提议分布的尾部决定抽样效率</li>
+          <li>负相关太弱时，对偶变量法几乎无效</li>
+          <li>$k_2$ 方差小但有偏，$k_3$ 无偏且非负</li>
+          <li>$p$、$q$ 相差大时，改用 $\lambda_{\mathrm{opt}}$</li>
+        </ul>
+      </div>
+      <div class="card3">
+        <h4><small>应用</small>大模型训练</h4>
+        <ul>
+          <li>仅需抽中 token 的概率即可估计 KL</li>
+          <li>PPO 用 $k_1$，GRPO 用 $k_3$</li>
+          <li>估计值无偏，不等于梯度无偏</li>
+          <li>乘以重要性权重后，$k_3$ 的梯度无偏</li>
+        </ul>
+      </div>
+    </div>
+    <div class="two">
+      <div class="rule"><span class="rk">一个不等式</span><span>$\log t\le t-1$<small class="dimr">KL 非负、$k_3$ 非负</small></span></div>
+      <div class="rule"><span class="rk">一个等式</span><span>$\E_q[p/q]=1$<small class="dimr">$k_2$ 的推导、控制变量</small></span></div>
+    </div>
+    <p class="ref">参考：Cover &amp; Thomas, <i>Elements of Information Theory</i>；Schulman (2020), <i>Approximating KL Divergence</i>；Shao et al. (2024), DeepSeekMath；DeepSeek-AI (2025), DeepSeek-V3.2；Liu et al. (2025), <i>Rethinking KL Regularization in RLHF</i></p>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1 分钟</em></p>
+    <p><strong>要点</strong>　一条主线，加上一个不等式和一个等式。</p>
+    <p><strong>讲稿</strong></p>
+    <p>回到开头的三个问题。第一，公式为什么长这样：从信息量到熵，再到交叉熵，相减就是 KL，也就是用错分布多花的比特。第二，有什么性质：非负，不对称，正向覆盖所有的峰，反向锁定一个峰。第三，算不出来怎么办：能直接抽样最好，不能就用重要性采样，方差太大再用控制变量。</p>
+    <p>今天的推导很多，其实反复用的只有两个事实。一个不等式：log t ≤ t − 1，它保证了 KL 非负，也保证了 k₃ 非负。一个等式：p/q 在 q 下的期望是 1，k₂ 的推导和控制变量都靠它。记住这两条，今天的大部分结论都可以自己推出来。</p>
+    <p>谢谢大家，欢迎提问。</p>
+    <p><em>讲到这里结束，停在这一页；再往后是附录。</em></p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>这两个事实分别用在哪里</strong>：不等式：第 12 页（KL 非负）、第 27 页（k₃）、第 29 页（正向估计量）。等式：第 23 页的提示、第 26 页的推导、第 27 和 29 页的控制变量。</p>
+    <p>· <strong>可能被问到：实际中该用哪个估计量</strong>：两个分布接近时用 k₃；相差大时用 λ_opt；如果要对它求导，还要检查梯度是否无偏。</p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 附录 ═══════════════════ -->
+<section class="slide" data-title="附录 其他相关概念">
+  <div class="deck-header"><span>附录</span><span></span></div>
+  <h2 class="slide-title">其他相关概念</h2>
+  <div class="slide-body">
+    <div class="split" style="grid-template-columns:repeat(2, minmax(0,1fr)); gap:40px">
+      <div class="col">
+        <ul class="b1 snug" style="min-height:217px">
+          <li><b>联合熵</b>：$\mathrlap{H(X,Y)}\phantom{H(X\mid Y)}$，两个变量合起来的不确定性</li>
+          <li><b>条件熵</b>：$H(X\mid Y)$，已知 $Y$ 后 $X$ 剩余的不确定性</li>
+          <li><b>互信息</b>：$\mathrlap{I(X;Y)}\phantom{H(X\mid Y)}$，已知 $Y$ 后 $X$ 不确定性减少了多少
+            <div class="eqd">$$I(X;Y)=H(X)-H(X\mid Y)=\KL\big(p(x,y)\,\|\,p(x)\,p(y)\big)$$</div></li>
+        </ul>
+        <div class="fig tight">
+          <h5>熵、条件熵与互信息的关系$\vphantom{d}$</h5>
+          <svg id="f-venn" viewBox="0 0 650 262"></svg>
+        </div>
+      </div>
+      <div class="col">
+        <ul class="b1 snug" style="min-height:217px">
+          <li><b>JS 散度</b>：与平均分布 $m=\frac12(p+q)$ 比较，对称且有界
+            <div class="eqd">$$\mathrm{JS}(p\|q)=\tfrac12\KL(p\|m)+\tfrac12\KL(q\|m)\le\log2$$</div></li>
+          <li><b>Wasserstein 距离</b>：把 $p$ 搬运到 $q$ 的最小平均距离
+            <div class="eqd">$$W_1(p,q)=\inf_{X\sim p,\;Y\sim q}\E\,|X-Y|$$</div></li>
+        </ul>
+        <div class="fig tight">
+          <h5>两个不重叠的分布，中心相距 $d$</h5>
+          <svg id="f-apart" viewBox="0 0 650 180"></svg>
+          <table class="t sm slim">
+            <tr><th style="width:33.3%">KL 散度</th><th style="width:33.3%">JS 散度</th><th>Wasserstein 距离</th></tr>
+            <tr><td>$\infty$</td><td>$\log2$<small>（与 $d$ 无关）</small></td><td>$d$</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>附录，不计入讲课时间</em></p>
+    <p><strong>要点</strong>　左边是两个变量之间的信息，右边是 KL 的两种改进。有人问到再翻到这里。</p>
+    <p><strong>讲稿</strong></p>
+    <p>左边：正文只讲了一个变量的熵，两个变量时用维恩图最好记。两个圆分别是 X 和 Y 的不确定性，合起来的整个区域是联合熵；从 X 里去掉和 Y 重叠的部分，剩下的是条件熵；重叠的部分就是互信息，也就是知道 Y 之后 X 的不确定性减少了多少。互信息本身就是一个 KL：联合分布离“独立”有多远。所以它非负，等于 0 当且仅当独立，直接来自第 12 页。</p>
+    <p>右边：第 13 页说过，KL 不对称，支撑集不重叠时还会是无穷大。JS 散度换成和两者的平均分布比较，就对称而且有界了。但看下面的例子，两个分布只要不重叠，不管离多远，JS 都是 log 2，分不出远近。Wasserstein 距离换了一个思路：把 p 看成一堆土，搬成 q 的形状，平均每份土最少要搬多远，所以它就等于 d。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>互信息和相关系数的区别</strong>：相关系数只看线性关系，互信息能反映任意形式的相依。例如 X 服从标准正态、Y = X²，相关系数为 0，互信息却不为 0。决策树里的“信息增益”就是互信息。</p>
+    <p>· <strong>公式之间的关系</strong>：H(X,Y) = H(Y) + H(X|Y)，I(X;Y) = H(X) + H(Y) − H(X,Y)，都可以从图上直接读出来；互信息关于 X、Y 对称。</p>
+    <p>· <strong>连续变量</strong>：对应的微分熵可以为负，维恩图里的“面积”就不再适用，但互信息仍是 KL，依然非负。</p>
+    <p>· <strong>为什么 JS 是 log 2</strong>：不重叠时，在 p 的支撑集上 m = p/2，所以 KL(p‖m) = log 2，另一项相同。</p>
+    <p>· <strong>Wasserstein 的下确界取遍什么</strong>：所有以 p、q 为边缘分布的联合分布，也就是所有的搬运方案。它来自最优传输，不属于信息论；需要样本空间上有距离，高维时计算量大。一维时等于两个分布函数之差的绝对值的积分。</p>
+    <p>· <strong>有什么用</strong>：生成对抗网络最初优化的就是 JS 散度，两个分布不重叠时它是常数，梯度为 0；WGAN 改用 Wasserstein 距离，就是为了解决这个问题。</p>
+  </div>
+</section>
+
+<div class="progress-bar"><span></span></div>
+</div>
+
+<script>
+  window.__STILL = /[?&]still=1/.test(location.search);
+  if (window.__STILL) document.documentElement.setAttribute('data-still','');
+</script>
+<script src="assets/katex/katex.min.js"></script>
+<script src="assets/katex/auto-render.min.js"></script>
+<script>
+  /* 公式：载入时一次性渲染（离线，字体在 assets/katex/fonts） */
+  renderMathInElement(document.querySelector('.deck'), {
+    delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }],
+    macros: {
+      '\\KL': 'D_{\\mathrm{KL}}', '\\E': '\\mathbb{E}',
+      '\\Var': '\\operatorname{Var}', '\\Cov': '\\operatorname{Cov}'
+    },
+    ignoredClasses: ['notes'],
+    throwOnError: false
+  });
+</script>
+<script src="assets/runtime.js"></script>
+<script src="assets/plot.js"></script>
+<script src="assets/figs.js"></script>
+<script src="assets/demos.js"></script>
+<script src="assets/cover-fx.js"></script>
+<script src="assets/audit.js"></script>
+</body>
+</html>

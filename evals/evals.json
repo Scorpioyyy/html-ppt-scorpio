@@ -1,0 +1,23 @@
+{
+  "skill_name": "html-ppt-scorpio",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "下周组会要讲一篇论文：Attention Is All You Need。听众是统计系研一，学过线性代数和概率，没碰过深度学习。帮我做一份 20 分钟左右的幻灯片，带讲稿，日期 2027.03.05，主色用 indigo。",
+      "expected_output": "用 new_deck.py 新建的课件，约 14–16 页；先讲动机再讲公式；至少一张自绘的图；逐步出现用于先问后答；每页有结构完整的备注；lint_deck / check_notes / audit 无必须修的问题；导出 PDF。",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "我们小组做了一个共享单车需求预测的课程项目（数据、模型、结果都在 project/ 目录下的 report.md 里），期末要做 10 分钟的项目汇报，帮我把它做成 PPT，要有一页能拖动参数看预测曲线变化的交互演示。",
+      "expected_output": "汇报结构（背景、数据、方法、结果、结论），数字全部取自 report.md；一页交互演示，按钮给出代表性状态并用 data-pdf 导出多页；版式随内容变化而不是每页同一种布局；检查脚本通过。",
+      "files": ["project/report.md"]
+    },
+    {
+      "id": 3,
+      "prompt": "slides/ 里是之前用这个 skill 做的课件。第 6 页蓝色公式框上边距太小了，稍微加一点；第 9 页“方差更小”改成“方差显著更小”；然后重新导出 slides/汇报.pdf，告诉我哪几页变了。",
+      "expected_output": "只改这两处（第 9 页文字原样替换），检查同类公式框是否存在同样问题；截图核对；导出覆盖原 PDF，用 pdf_diff.py 报告变化的页；不留临时文件。",
+      "files": ["slides/"]
+    }
+  ]
+}

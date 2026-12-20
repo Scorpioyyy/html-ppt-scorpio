@@ -1,0 +1,361 @@
+/* style.css — 版式与组件（在 assets/base.css + assets/theme.css 之上）
+ *
+ * 舞台固定 1600×900（16:9），整体等比缩放到窗口内居中；下面所有尺寸都是舞台上的真实像素。
+ * 字号体系：页眉 21 / 标题 44 / 图题 23 / 一级要点 26 / 二级 23 / 三级 21 / 表格 22 / 图注 19 / 最小 18
+ * 颜色只用变量；新增组件时先看这里有没有现成的，再决定要不要加。
+ * 某一页需要的微调写在文件末尾“本课件专用”一节，并用该页 slide-body 上的类名限定范围。
+ */
+
+/* ============ 静态截图模式 ?still=1 ============ */
+html[data-still] .slide{ transition:none !important; }
+html[data-still] *, html[data-still] *::before, html[data-still] *::after{ transition:none !important; }
+
+/* ============ 文字颜色与数据配色 ============ */
+:root{
+  --ink:#1E293B;     /* 正文 */
+  --ink-2:#334155;   /* 二级要点、图题 */
+  --ink-3:#64748B;   /* 注释、图注、灰色补注（全篇唯一的“灰字”） */
+  --line:#CBD5E1;    /* 表格线 */
+  /* 数据系列：一个概念一种颜色，全篇固定（图、图例、公式着色都用它） */
+  --c1:#0EA5E9;      /* 蓝 */
+  --c2:#F97316;      /* 橙 */
+  --c3:#E11D48;      /* 玫红 */
+  --c4:#8B5CF6;      /* 紫 */
+  --c5:#10B981;      /* 绿 */
+  --c6:#334155;      /* 深灰：“第三条曲线”、参考线 */
+}
+.c1{ color:var(--c1) !important; } .c2{ color:var(--c2) !important; } .c3{ color:var(--c3) !important; }
+.c4{ color:var(--c4) !important; } .c5{ color:var(--c5) !important; } .c6{ color:var(--c6) !important; }
+.acc{ color:var(--accent-ink) !important; }
+
+/* ============ 舞台：固定 16:9，等比缩放居中 ============ */
+html,body{ width:100%; height:100%; overflow:hidden; background:#E9EEF4; }
+.deck{
+  position:absolute; left:50%; top:50%;
+  width:1600px; height:900px; flex:none;
+  transform:translate(-50%,-50%) scale(var(--stage-scale,1));
+  transform-origin:center center;
+  background:var(--bg); box-shadow:0 2px 24px rgba(15,23,42,.10);
+}
+:fullscreen .deck{ box-shadow:none; }
+.deck > .progress-bar{ position:absolute; left:0; right:0; bottom:0; height:4px; z-index:20; }
+.deck > .progress-bar > span{ background:var(--accent); }
+
+/* ============ 版心 ============ */
+/* 左右 80；页眉文字顶边 39，页眉与标题间距 26；正文从标题下方开始 */
+.slide{ padding:86px 80px 60px; justify-content:flex-start; }
+.slide--cover,.slide--section,.slide--end{ justify-content:center; }
+
+.deck-header{
+  top:39px; left:80px; right:80px; height:36px;
+  font-size:21px; font-weight:600; letter-spacing:.04em; text-transform:none; color:var(--ink-3);
+}
+.deck-header > span:first-child{ color:var(--accent-ink); }     /* 左：所属部分（主色） */
+.deck-header > span.hd-gray{ color:var(--ink-3); }               /* 补充页：左侧改成灰色的过渡语 */
+/* 右侧（第二个 span）默认灰色：题目出处、资料来源；没有就留空 */
+.deck-footer{ bottom:20px; left:80px; right:80px; font-size:16px; color:var(--text-3); }
+
+.slide-title{
+  font-size:44px; font-weight:700; letter-spacing:.01em; line-height:1.25;
+  margin:0; color:var(--text-1); flex:none;
+}
+/* 标题里的灰色补注，例如“（复习）”：灰、细、34px */
+.slide-title .sub{ font-size:34px; font-weight:400; color:var(--ink-3); }
+.slide-title + .slide-body{ margin-top:24px; }
+
+/* 正文区：内容从标题下方开始，标题与正文的间距在各页一致（24 + 最多 28px），剩余高度留在页面底部。
+ * 子元素禁止收缩：内容超高时会真的溢出，?audit=1 才量得到，不会悄悄压住下一块。 */
+.slide-body{ --bgap:24px; flex:1; display:flex; flex-direction:column; justify-content:flex-start;
+  min-height:0; gap:var(--bgap); }
+.slide-body::before,.slide-body::after{ content:""; flex:1 1 0; }
+.slide-body::before{ max-height:28px; margin-bottom:calc(-1 * var(--bgap)); }
+.slide-body::after{ margin-top:calc(-1 * var(--bgap)); }
+.slide-body > *{ flex:0 0 auto; }
+.slide-body.tight{ --bgap:18px; }   /* 内容较多 */
+.slide-body.roomy{ --bgap:36px; }   /* 内容较少（如总结页） */
+
+/* ============ 多级要点 ============ */
+ul.b1,ul.b2,ul.b3{ list-style:none; padding:0; margin:0; }
+ul.b1{ font-size:26px; line-height:1.55; color:var(--ink); }
+ul.b1 > li{ position:relative; padding-left:30px; }
+ul.b1 > li + li{ margin-top:16px; }
+/* 项目符号做成行内元素，跟随首行文字的中线（首行有分式等高公式时也对齐行中间）。
+ * 不要改成绝对定位的圆点：那样会对齐到行顶，遇到高公式就歪了。 */
+ul.b1 > li::before{
+  content:""; display:inline-block; vertical-align:middle; position:relative; top:var(--dot-dy,-2px);
+  width:8px; height:8px; margin:0 16px 0 -24px; border-radius:50%; background:var(--ink);
+}
+ul.b1 b{ color:var(--text-1); }
+ul.b1.tight > li + li{ margin-top:10px; }
+ul.b1.snug > li + li{ margin-top:13px; }
+ul.b1 .eq{ margin-top:10px; }
+
+ul.b2{ font-size:23px; line-height:1.55; color:var(--ink-2); margin-top:8px; }
+ul.b2 > li{ position:relative; padding-left:30px; }
+ul.b2 > li + li{ margin-top:6px; }
+ul.b2 > li::before{ content:"–"; display:inline-block; width:24px; margin-left:-24px; color:var(--ink-3); }
+ul.b2 b{ color:var(--text-1); }
+
+/* 三级要点：小号空心圆点、灰字，用于补一句旁注 */
+ul.b3{ margin:4px 0 0; font-size:21px; line-height:1.5; color:var(--ink-3); }
+ul.b3 > li{ position:relative; padding-left:30px; }
+ul.b3 > li::before{ content:""; display:inline-block; vertical-align:middle; position:relative; top:-1px;
+  width:6px; height:6px; margin:0 18px 0 -24px; border-radius:50%; border:1.5px solid var(--ink-3); box-sizing:border-box; }
+
+.dimr{ color:var(--ink-3); }                 /* 行内灰色补注：括号里的说明、来源 */
+b.k{ color:var(--accent-ink); }              /* 关键词着主色（少用） */
+p.note{ font-size:20px; line-height:1.5; color:var(--ink-3); margin:0; }
+/* 冒号对齐：并列几行的“标签：内容”，把标签放进 .lw，并按最长的标签设宽度 */
+.lw{ display:inline-block; min-width:var(--lw,4em); }
+
+/* ============ 分栏 ============ */
+.split{ display:grid; grid-template-columns:1fr 1fr; gap:48px; align-items:start; }
+.split.w55{ grid-template-columns:1.32fr 1fr; }   /* 最常用：左文右图，右栏约 550 宽 */
+.split.w6{ grid-template-columns:1.35fr 1fr; }
+.split.w4{ grid-template-columns:1fr 1.35fr; }
+.split > .col{ min-width:0; display:flex; flex-direction:column; justify-content:flex-start; gap:20px; }
+/* 表格、公式框等在上、文字在下时，两者之间多留一点 */
+.slide-body:not(.tight) > :not(ul, p) + :is(ul.b1, .split){ margin-top:12px; }
+.slide-body:not(.tight) > ul.b1 + :not(ul, p){ margin-top:12px; }
+.two{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:24px; }
+
+/* ============ 图框 ============ */
+.fig{ border:1px solid var(--border); border-radius:12px; background:var(--bg-soft); padding:20px 24px; }
+.fig h5{ font-size:23px; font-weight:700; color:var(--ink-2); text-align:center; margin:-8px 0 16px; line-height:1.4;
+  padding-bottom:12px; border-bottom:1px solid var(--border); }
+.fig > svg{ display:block; margin:0 auto; max-width:100%; height:auto; }
+.fig.tight{ padding:16px 24px 14px; }
+.fig.tight h5{ margin-bottom:8px; }
+.fig.tight .legend{ margin-top:4px; }
+.fig-cap{ font-size:19px; color:var(--ink-3); text-align:center; margin:12px 0 0; line-height:1.45; }
+.fig-cap .katex{ font-size:1.02em; }
+.fig > img{ display:block; max-width:100%; margin:0 auto; border-radius:8px; }
+
+/* SVG 图内文字（plot.js 生成；SVG 的 width/height = viewBox，字号即实际像素） */
+svg text{ text-rendering:geometricPrecision; }
+svg .t{ font-size:19px; fill:var(--ink-2); }
+svg .t.s{ font-size:18px; fill:var(--ink-3); }
+svg .t.b{ font-weight:700; }
+svg .m{ font-family:KaTeX_Math,"Times New Roman",serif; font-style:italic; }
+svg .mr{ font-family:KaTeX_Main,"Times New Roman",serif; }
+svg .ax{ stroke:#94A3B8; stroke-width:1.5; fill:none; }
+svg .grid{ stroke:#E2E8F0; stroke-width:1; fill:none; }
+
+/* 图例：线段 26×4；虚线用 i.dash 并把颜色写在 color 上 */
+.legend{ display:flex; gap:26px; flex-wrap:wrap; justify-content:center; font-size:19px; color:var(--ink-2); margin-top:10px; }
+.legend > span{ display:inline-flex; align-items:center; gap:8px; }
+.legend > span > i{ display:inline-block; width:26px; height:4px; border-radius:2px; }
+.legend > span > i.dash{ background:repeating-linear-gradient(90deg, currentColor 0 6px, transparent 6px 10px) !important; height:3px; }
+.legend > span > i.band{ height:14px; }
+
+/* ============ 公式 ============ */
+.katex{ font-size:1.08em; }
+.eq{
+  font-size:27px; text-align:center; padding:14px 24px; color:var(--text-1);
+  background:var(--bg-soft); border:1px solid var(--border); border-radius:10px; line-height:1.4;
+}
+.eq.acc-eq{ background:var(--accent-bg); border-color:var(--accent-line); }   /* 核心公式、结论 */
+.eq.lg{ font-size:30px; padding:18px 24px; }
+.eq.sm{ font-size:24px; padding:10px 20px; }
+.eq.left{ text-align:left; }
+.eq .lbl{ display:block; font-size:19px; color:var(--ink-3); margin-bottom:4px; letter-spacing:.02em; }
+/* 要点中嵌入的独立公式（不带框）：与上下文字的间距全篇统一 14 / 12 */
+.eqd{ font-size:25px; color:var(--text-1); margin:14px 0 12px; }
+.eqd .katex-display{ margin:0; }
+.katex-display{ margin:.2em 0; }
+
+/* ============ 设问条 / 标签条 / 结论条 ============ */
+/* 设问条：页面开头抛出的问题；例题页用 .qn 放小问编号 */
+.ask{ border-left:5px solid var(--accent); background:var(--accent-bg); padding:14px 24px; border-radius:0 10px 10px 0; }
+.ask .q{ font-size:25px; font-weight:600; color:var(--text-1); margin:0; line-height:1.5; }
+.ask .q .qn{ color:var(--accent-ink); margin-right:10px; }
+
+/* 标签条：左边一个主色小标签（设定 / 难点 / 思考 / 结论……），右边一句话 */
+.rule{
+  display:flex; align-items:center; gap:18px; font-size:24px; line-height:1.5; color:var(--ink);
+  background:var(--bg-soft); border:1px solid var(--border); border-radius:10px; padding:12px 22px;
+}
+.rule .rk{
+  flex:none; font-size:19px; font-weight:700; color:#fff; background:var(--accent);
+  border-radius:6px; padding:3px 12px; line-height:1.4; letter-spacing:.06em;
+}
+.rule small{ font-size:20px; }
+.rule.line{ padding:8px 18px; gap:14px; }   /* 单行的短提示，例如页末的“思考” */
+.rule.line small{ display:inline; }
+.two small{ display:inline; margin-left:22px; }
+
+/* 结论条：一句要记住的话，可加 style="text-align:center" */
+.keyline{
+  background:var(--accent-bg); border:1px solid var(--accent-line); border-radius:10px; padding:14px 22px;
+  font-size:24px; line-height:1.55; color:var(--ink);
+}
+.keyline b{ color:var(--accent-ink); }
+
+/* ============ 回顾框（琥珀色，只用于回顾之前讲过 / 学过的内容） ============ */
+.rc{ display:inline-block; font-size:18px; font-weight:700; line-height:1.4; color:var(--rc);
+  background:var(--rc-soft); border:1px solid var(--rc-line); border-radius:6px; padding:0 8px; margin:0 4px;
+  vertical-align:2px; white-space:nowrap; letter-spacing:.02em; }
+.recall{ border:1.5px solid var(--rc-line); background:var(--rc-soft); border-radius:12px; padding:16px 22px; }
+.recall h6{ display:flex; align-items:center; gap:10px; font-size:21px; font-weight:700; color:#92400E; margin:0 0 10px; }
+.recall h6 .rc{ margin:0; }
+.recall .eqd{ font-size:24px; }
+.recall p{ font-size:21px; line-height:1.55; color:var(--ink-2); margin:6px 0 0; }
+.recall.slim{ padding:14px 22px 12px; }
+.recall.slim h6{ margin-bottom:6px; }
+.recall.slim p{ margin:4px 0 0; }
+
+/* ============ 表格 ============ */
+table.t{ border-collapse:collapse; width:100%; font-size:22px; line-height:1.4; background:var(--surface); color:var(--ink); }
+table.t th,table.t td{ border:1px solid var(--line); padding:10px 16px; text-align:center; }
+table.t th{ background:var(--surface-2); font-weight:600; color:var(--ink-2); font-size:21px; }
+table.t td.lab{ font-weight:600; color:var(--ink-2); background:var(--bg-soft); }   /* 行标签列 */
+table.t td.l{ text-align:left; }
+table.t tr.em td{ background:#F0FDF4; }               /* 最好的一行（绿底） */
+table.t tr.hl td{ background:var(--accent-bg); }      /* 推荐 / 重点行（主色底） */
+table.t td.up{ color:var(--good); font-weight:700; }
+table.t td.dn{ color:var(--bad); font-weight:700; }
+table.t .num{ font-variant-numeric:tabular-nums; }
+table.t small{ font-size:18px; color:var(--ink-3); }  /* 单元格里的灰色补注 */
+table.t.sm{ font-size:21px; }
+table.t.sm th,table.t.sm td{ padding:8px 12px; }
+table.t.sm th{ font-size:20px; }
+table.t.sm.slim th,table.t.sm.slim td{ padding:5px 12px; }
+/* 等宽码字列 */
+table.t td.mono{ font-family:var(--font-mono); font-size:23px; letter-spacing:.08em; color:var(--accent-ink); font-weight:600; }
+/* 表格下方的合计行 */
+.sumline{ display:flex; justify-content:space-between; align-items:baseline; gap:16px; font-size:21px; color:var(--ink-2);
+  margin-top:14px; padding:10px 16px; background:var(--surface); border:1px solid var(--border); border-radius:8px; }
+.sumline b{ color:var(--text-1); font-size:23px; }
+.sumline + .sumline{ margin-top:10px; }
+
+/* ============ 引用 ============ */
+.ref{ font-size:18px; color:var(--ink-3); line-height:1.5; margin:0; }
+
+/* ============ 封面 ============ */
+.slide--cover{ background:var(--bg); padding:0; }
+.slide--cover .cover-fx{ position:absolute; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+/* 左半边白底渐隐到右半边的动画 */
+.slide--cover::after{
+  content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
+  background:linear-gradient(90deg, rgba(255,255,255,1) 0%, rgba(255,255,255,1) 50%,
+                                    rgba(255,255,255,.55) 56%, rgba(255,255,255,0) 64%);
+}
+.cover-inner{ position:relative; z-index:2; padding:0 124px; width:100%; margin-top:-36px; }  /* 标题组略高于正中 */
+.cover-title{ font-size:84px; line-height:1.2; font-weight:700; letter-spacing:.04em; color:var(--text-1); margin:0; }
+.cover-sub{ font-size:36px; font-weight:500; color:var(--ink-3); margin:0; letter-spacing:.1em; }
+.cover-sub b{ color:var(--accent-ink); font-weight:700; }
+.cover-logo{ position:absolute; z-index:2; left:120px; top:52px; height:108px; width:auto; }
+/* 署名两行；第二行与右下角操作提示同底（bottom 104）、同高（33px），两行文字在同一水平线。
+ * 第一行（姓名）与第二行之间的可见空白为 26px。移动时两者一起动，操作提示是锚点。 */
+.cover-by{ position:absolute; z-index:2; left:124px; bottom:104px; display:flex; flex-direction:column; gap:11.1px; }
+.cover-by b{ font-size:28px; font-weight:700; color:var(--text-1); letter-spacing:.08em; }
+.cover-by span{ display:flex; align-items:center; gap:16px; font-size:22px; color:var(--ink-3); line-height:33px; height:33px; }
+.cover-by span i{ width:1px; height:18px; background:var(--border-strong); }
+.cover-keys{ position:absolute; z-index:2; right:80px; bottom:104px; display:flex; align-items:center; gap:8px;
+  font-size:19px; color:var(--ink-3); line-height:33px; }
+.cover-keys kbd{ font-family:inherit; font-size:18px; line-height:1; color:var(--ink-2); background:var(--surface);
+  border:1px solid var(--border-strong); border-bottom-width:2px; border-radius:6px; padding:4px 8px; min-width:30px; text-align:center; }
+.cover-keys i{ width:1px; height:18px; background:var(--border-strong); margin:0 10px; }
+
+/* 三段短条：封面标题与副标题之间 */
+.tri-bar{ display:flex; gap:8px; margin:40px 0 32px; }
+.tri-bar i{ width:64px; height:6px; border-radius:3px; }
+.tri-bar i:nth-child(1){ background:var(--accent-line); } .tri-bar i:nth-child(2){ background:var(--accent-2); } .tri-bar i:nth-child(3){ background:var(--accent-ink); }
+
+/* ============ 章节页 ============ */
+.slide--section{ padding:0 124px; }
+.sec-no{ font-size:26px; font-weight:700; letter-spacing:.2em; margin:0 0 16px; color:var(--accent-ink); }
+.sec-title{ font-size:76px; font-weight:700; letter-spacing:.06em; margin:0; line-height:1.15; }
+.sec-sub{ font-size:26px; color:var(--ink-2); margin:22px 0 0; line-height:1.6; }
+.sec-bar{ width:80px; height:5px; border-radius:3px; margin:34px 0 30px; background:var(--accent); }
+.sec-list{ font-size:26px; color:var(--ink-2); display:flex; gap:14px 44px; flex-wrap:wrap; }
+.sec-list span{ display:flex; align-items:center; gap:10px; }
+.sec-list i{ width:8px; height:8px; border-radius:50%; background:var(--accent-2); }
+
+/* ============ 目录 ============ */
+.toc{ display:flex; flex-direction:column; gap:16px; }
+.toc-row{ display:grid; grid-template-columns:84px 420px 1fr; align-items:center; column-gap:28px;
+  border:1px solid var(--border); border-left:6px solid var(--accent); border-radius:12px; background:var(--bg-soft);
+  padding:16px 28px 16px 24px; }
+.toc-no{ font-size:42px; font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums; line-height:1; }
+.toc-name{ display:flex; flex-direction:column; gap:6px; }
+.toc-name b{ font-size:29px; color:var(--text-1); line-height:1.25; }
+.toc-name span{ font-size:20px; color:var(--ink-3); }
+.toc-tags{ display:flex; flex-wrap:wrap; gap:10px 14px; }
+.toc-tags i{ font-style:normal; font-size:20px; color:var(--ink-2); background:var(--surface);
+  border:1px solid var(--border-strong); border-radius:999px; padding:5px 18px; }
+
+/* ============ 链条 / 三卡片（总结页、多视角页） ============ */
+.chain{ display:flex; align-items:stretch; }
+.chain-box{ flex:1; border:1.5px solid var(--accent-3); border-radius:10px; background:var(--accent-bg); padding:10px 10px; text-align:center; }
+.chain-box .t{ display:block; font-size:24px; font-weight:700; color:var(--text-1); }
+.chain-box .d{ display:block; font-size:21px; color:var(--ink-2); margin-top:2px; }
+.chain-box.em{ background:var(--accent); border-color:var(--accent); }
+.chain-box.em .t,.chain-box.em .d{ color:#fff; }
+.chain-arrow{ flex:none; width:44px; display:flex; align-items:center; justify-content:center; font-size:24px; color:var(--accent-2); }
+.cards3{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:24px; }
+.cards3.stretch{ align-items:stretch; }
+.card3{ border:1.5px solid var(--border-strong); border-radius:12px; background:var(--surface); padding:14px 22px 18px; }
+.card3 h4{ font-size:24px; font-weight:700; color:var(--text-1); margin:0 0 10px; padding-bottom:10px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:10px; }
+.card3 h4 small{ font-size:18px; font-weight:700; color:#fff; background:var(--accent); border-radius:6px; padding:1px 9px; }
+.card3 ul{ list-style:none; margin:0; padding:0; font-size:21px; line-height:1.55; color:var(--ink); }
+.card3 li{ position:relative; padding-left:20px; }
+.card3 li + li{ margin-top:8px; }
+.card3 li::before{ content:""; display:inline-block; vertical-align:middle; position:relative; top:var(--dot-dy,-1px);
+  width:6px; height:6px; margin:0 11px 0 -17px; border-radius:50%; background:var(--accent-2); }
+.card3 .eqd{ font-size:22px; }
+.roomy .chain-box{ padding:16px 10px; }
+.roomy .card3{ padding:18px 24px 22px; }
+.roomy .card3 ul{ font-size:22px; }
+.roomy .chain-box .d{ font-size:20px; }
+.roomy .card3 li + li{ margin-top:12px; }
+
+/* ============ 例题题面 ============ */
+.prob > p{ font-size:23px; line-height:1.6; color:var(--ink); margin:0; }
+.prob > p b{ color:var(--accent-ink); }
+.prob .eqd{ font-size:24px; }
+ol.qs{ margin:4px 0 0; padding:0; list-style:none; counter-reset:qs; font-size:22px; line-height:1.55; color:var(--ink); }
+ol.qs > li{ position:relative; padding-left:44px; counter-increment:qs; }
+ol.qs > li + li{ margin-top:8px; }
+ol.qs > li::before{ content:"(" counter(qs) ")"; position:absolute; left:0; top:0; font-weight:700; color:var(--accent-ink); }
+
+/* ============ 逐步出现（runtime.js 配套）============
+ * 未出现的步骤只隐藏、不移除：版面在第一步就已定好，出现时不会挤动其他内容。 */
+html:not([data-preview]) .slide [data-step]:not([data-step-mode]){
+  transition:opacity .35s ease, transform .35s ease, visibility .35s; }
+html:not([data-preview]) .slide [data-step]:not([data-step-mode]):not(.step-on){
+  opacity:0; visibility:hidden; transform:translateY(10px); }
+/* 表格中尚未出现的单元格：连同边框、底色一起隐藏，不留空格子 */
+html:not([data-preview]) .slide table.t [data-step]:not([data-step-mode]):not(.step-on){
+  border-color:transparent !important; background:transparent !important; }
+.overview [data-step]{ opacity:1 !important; visibility:visible !important; transform:none !important; }
+
+/* ============ 交互控件 ============ */
+.demo-ctl{ display:grid; grid-template-columns:auto 1fr auto; align-items:center; column-gap:16px; row-gap:10px; margin-top:12px; }
+.demo-ctl label{ font-size:21px; color:var(--ink-2); white-space:nowrap; }
+.demo-ctl output{ font-size:21px; color:var(--text-1); font-variant-numeric:tabular-nums; min-width:64px; text-align:right; }
+input[type=range]{ -webkit-appearance:none; appearance:none; width:100%; height:6px; border-radius:3px; background:#CBD5E1; outline:none; }
+input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:22px; height:22px; border-radius:50%;
+  background:#fff; border:3px solid var(--accent); cursor:pointer; box-shadow:0 1px 3px rgba(0,0,0,.15); }
+.btns{ display:flex; gap:12px; flex-wrap:wrap; }
+.btns.fill{ flex-wrap:nowrap; }   /* 按钮行撑满整栏，左右边缘与上下的框对齐 */
+.btns.fill .btn{ flex:1 1 auto; padding-left:0; padding-right:0; text-align:center; justify-content:center; }
+.btn{ font-family:inherit; font-size:20px; font-weight:600; color:var(--ink-2); background:var(--surface);
+  border:1.5px solid var(--border-strong); border-radius:8px; padding:6px 16px; cursor:pointer; line-height:1.4; }
+.btn:hover{ border-color:var(--accent); color:var(--accent-ink); }
+.btn.on{ background:var(--accent); border-color:var(--accent); color:#fff; }
+.btn.ghost{ background:transparent; }
+
+/* 读数条：名称 | 横条 | 数值，横条满格对应一个固定上限，超过不再变长 */
+.meter{ display:grid; grid-template-columns:200px 1fr 92px; align-items:center; column-gap:14px; row-gap:10px; }
+.meter .nm{ font-size:21px; color:var(--ink-2); white-space:nowrap; }
+.meter .bar{ height:16px; border-radius:8px; background:#E2E8F0; overflow:hidden; }
+.meter .bar i{ display:block; height:100%; border-radius:8px; }
+.meter .v{ font-size:22px; font-weight:700; color:var(--text-1); text-align:right; font-variant-numeric:tabular-nums; }
+
+/* ============ 本课件专用 ============
+ * 单页微调写在这里，用该页 slide-body 上的类名限定，例如：
+ * .slide-body.pg-dense .eqd{ margin:10px 0 8px; }      内容多的页：公式上下间距略收
+ * .slide-body.pg-dense ul.b1 > li + li{ margin-top:10px; }
+ */

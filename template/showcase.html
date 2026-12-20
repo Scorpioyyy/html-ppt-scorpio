@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>组件示例：岭回归</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" id="theme-link" href="assets/theme.css">
+<link rel="stylesheet" href="style.css">
+<script>
+  /* 舞台：固定 1600×900（16:9），等比缩放到窗口内并居中。
+   * 必须放在 <head> 里：在第一次排版之前设好缩放比，否则 Chromium 会按缩放前的比例排好 SVG 文字。 */
+  (function () {
+    var W = 1600, H = 900;
+    function fit() { document.documentElement.style.setProperty('--stage-scale', Math.min(window.innerWidth / W, window.innerHeight / H)); }
+    fit(); window.addEventListener('resize', fit); window.addEventListener('orientationchange', fit);
+  })();
+</script>
+</head>
+<body>
+<!-- 组件示例课件：内容是一节虚构的“岭回归”小课，用来演示各个组件的写法与效果。
+     references/components.md 按页码引用这里的写法。它示范的是用法，不是版式样板；新课件不会复制本文件。 -->
+<div class="deck">
+
+<!-- ═══════════════════ 封面 ═══════════════════ -->
+<section class="slide slide--cover" data-title="封面">
+  <canvas class="cover-fx" id="coverFx"></canvas>
+  <img class="cover-logo" src="assets/img/logo-placeholder.svg" alt="Logo 占位">
+  <div class="cover-inner">
+    <h1 class="cover-title">岭回归</h1>
+    <div class="tri-bar"><i></i><i></i><i></i></div>
+    <p class="cover-sub">从<b>过拟合</b>到<b>偏差–方差权衡</b></p>
+  </div>
+  <div class="cover-by">
+    <b>作者姓名</b>
+    <span>单位 专业<i></i>YYYY.MM.DD</span>
+  </div>
+  <div class="cover-keys"><kbd>←</kbd><kbd>→</kbd>翻页<i></i><kbd>O</kbd>总览<i></i><kbd>F</kbd>全屏</div>
+  <div class="notes">
+    <p><em>约 0.5 分钟</em></p>
+    <p><strong>要点</strong>　说清今天讲什么：为什么要正则化，岭回归做了什么，λ 怎么选。</p>
+    <p><strong>讲稿</strong></p>
+    <p>大家好，今天讲岭回归。右边的动画先留个悬念：同样十二个点，橙色曲线为什么一会儿上下乱窜，一会儿又变得很平滑？讲完第一部分就知道了。</p>
+    <p><strong>过渡</strong>　先用一页看看岭回归是什么。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>放映操作</strong>：← → 或单击翻页，S 打开演讲者视图，O 总览，F 全屏。第 12 页有滑块和按钮，用鼠标操作，不影响翻页。</p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 速览 ═══════════════════ -->
+<section class="slide" data-title="岭回归速览">
+  <h2 class="slide-title">岭回归（Ridge Regression）</h2>
+  <div class="slide-body">
+    <div class="eq lg acc-eq">$\hat w_\lambda=\argmin_w\ \|y-Xw\|^2+\lambda\|w\|^2=(X^\top X+\lambda I)^{-1}X^\top y$<span class="lbl" style="margin-top:6px">$\lambda\ge0$ 控制惩罚的强弱；$\lambda=0$ 即最小二乘</span></div>
+    <div class="split w55">
+      <div class="col">
+        <ul class="b1">
+          <li><b>含义</b>：在最小二乘的基础上惩罚系数的大小</li>
+          <li><b>效果</b>：系数向 0 收缩，方差减小，偏差增大
+            <ul class="b2"><li>$X^\top X$ 接近奇异时仍然稳定</li></ul></li>
+          <li><b>用途</b>
+            <ul class="b2">
+              <li>特征很多或彼此相关的线性模型</li>
+              <li>神经网络中的权重衰减</li>
+              <li>核方法、高斯过程回归</li>
+            </ul></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig">
+          <h5>训练误差与测试误差</h5>
+          <svg id="f-ucurve" viewBox="0 0 550 290"></svg>
+          <div class="legend">
+            <span><i style="background:var(--c1)"></i>训练误差</span>
+            <span><i style="background:var(--c2)"></i>测试误差</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1 分钟</em></p>
+    <p><strong>要点</strong>　一页看懂岭回归：一个公式、一条 U 形曲线。</p>
+    <p><strong>讲稿</strong></p>
+    <p>岭回归就是在最小二乘的损失后面，加上系数平方和乘以 λ。λ 等于 0 就是普通的最小二乘，λ 越大，系数被压得越小。</p>
+    <p>看右图：训练误差随 λ 一路上升，测试误差却先降后升，中间有一个最好的 λ。今天就回答三个问题：为什么要惩罚系数，惩罚以后估计量有什么性质，λ 怎么选。</p>
+    <p><strong>过渡</strong>　今天分三部分。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="目录">
+  <h2 class="slide-title">目录</h2>
+  <div class="slide-body">
+    <div class="toc">
+      <div class="toc-row"><span class="toc-no">01</span><div class="toc-name"><b>过拟合与正则化</b><span>为什么要惩罚系数的大小</span></div><div class="toc-tags"><i>过拟合</i><i>三个视角</i></div></div>
+      <div class="toc-row"><span class="toc-no">02</span><div class="toc-name"><b>岭回归的性质</b><span>一道例题看偏差与方差</span></div><div class="toc-tags"><i>正交设计</i><i>偏差–方差权衡</i></div></div>
+      <div class="toc-row"><span class="toc-no">03</span><div class="toc-name"><b>实践中的选择</b><span>λ 怎么选，什么时候换别的方法</span></div><div class="toc-tags"><i>交互演示</i><i>与 Lasso 比较</i></div></div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 0.5 分钟</em></p>
+    <p><strong>要点</strong>　三部分对应三个问题。</p>
+    <p><strong>讲稿</strong></p>
+    <p>第一部分讲为什么要惩罚，第二部分用一道例题看清偏差和方差，第三部分讲实际中怎么选 λ。</p>
+    <p><strong>过渡</strong>　先看过拟合是什么样子。</p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 第一部分 ═══════════════════ -->
+<section class="slide slide--section" data-title="第一部分 过拟合与正则化">
+  <p class="sec-no">第一部分</p>
+  <h2 class="sec-title">过拟合与正则化</h2>
+  <p class="sec-sub">模型太灵活时，会把噪声也当成规律学进去。</p>
+  <div class="sec-bar"></div>
+  <div class="sec-list"><span><i></i>过拟合</span><span><i></i>最小二乘的问题</span><span><i></i>三个视角</span></div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>过渡页，约 15 秒</em></p>
+    <p><strong>要点</strong>　章节页，一句话带过。</p>
+    <p><strong>讲稿</strong></p>
+    <p>第一部分先看过拟合长什么样，再看最小二乘为什么挡不住它，最后从三个角度理解岭回归。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="过拟合">
+  <div class="deck-header"><span>第一部分 · 过拟合与正则化</span><span></span></div>
+  <h2 class="slide-title">过拟合</h2>
+  <div class="slide-body">
+    <div class="split w55">
+      <div class="col">
+        <ul class="b1">
+          <li><b>设定</b>：12 个点，$y=\sin(2\pi x)+\varepsilon$，$\varepsilon\sim N(0,0.25^2)$
+            <ul class="b2"><li>用 9 次多项式拟合，共 10 个系数</li></ul></li>
+          <li data-step="1"><b>最小二乘</b>：训练误差几乎为 0，曲线却上下乱窜
+            <ul class="b2"><li>为了穿过每个点，系数大到几百</li></ul></li>
+          <li data-step="2"><b>加上惩罚</b>：系数变小，曲线变平滑
+            <div class="eqd">$$\min_w\ \sum_{i=1}^{n}\big(y_i-\phi(x_i)^\top w\big)^2+\lambda\sum_{j\ge1}w_j^2$$</div>
+            <ul class="b2"><li>截距 $w_0$ 不惩罚，否则结果会随 $y$ 的平移而改变</li></ul></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig">
+          <h5>同一批数据的两种拟合</h5>
+          <svg id="f-overfit" viewBox="0 0 550 330"></svg>
+          <div class="legend">
+            <span><i class="dash" style="color:#94A3B8"></i>真实函数</span>
+            <span data-step="1"><i style="background:var(--c3)"></i>最小二乘</span>
+            <span data-step="2"><i style="background:var(--c1)"></i>岭回归</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1.5 分钟 ｜ 点击 2 下</em></p>
+    <p><strong>要点</strong>　过拟合 = 训练误差很小、曲线很怪、系数很大。</p>
+    <p><strong>讲稿</strong></p>
+    <p>右边是 12 个带噪声的点，虚线是真实的函数。我们用 9 次多项式去拟合，有 10 个系数。大家先猜一下，最小二乘拟合出来会是什么样？</p>
+    <p><em>▶ 第 1 下</em>　红色是最小二乘：几乎穿过每一个点，训练误差接近 0，但在点和点之间剧烈摆动。它把噪声也学进去了，这就是过拟合。看系数，大到几百。</p>
+    <p><em>▶ 第 2 下</em>　加上系数平方和的惩罚，蓝色的曲线就平滑多了，和真实函数很接近。注意截距不惩罚，否则把所有 y 加上一个常数，结果不会跟着平移。</p>
+    <p><strong>过渡</strong>　为什么系数会变得那么大？</p>
+  </div>
+</section>
+
+<section class="slide" data-title="系数为什么会变大">
+  <div class="deck-header"><span>第一部分 · 过拟合与正则化</span><span></span></div>
+  <h2 class="slide-title">系数为什么会变大</h2>
+  <div class="slide-body">
+    <div class="ask"><p class="q">多项式次数越高，训练误差越小，为什么测试误差反而变大？</p></div>
+    <div class="split w55" data-step="1">
+      <div class="col">
+        <ul class="b1">
+          <li><b>最小二乘解</b>：$\hat w=(X^\top X)^{-1}X^\top y$
+            <ul class="b2"><li>$\Var(\hat w)=\sigma^2(X^\top X)^{-1}$</li></ul></li>
+          <li><b>高次项高度相关</b>：$x^7$、$x^8$、$x^9$ 在 $[-1,1]$ 上形状相近
+            <ul class="b2"><li>$X^\top X$ 接近奇异，逆矩阵的元素极大</li>
+              <li>系数彼此抵消，方差极大</li></ul></li>
+          <li><b>岭回归</b>：加上 $\lambda I$，特征值至少为 $\lambda$</li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig">
+          <h5>最小二乘拟合不同次数的多项式</h5>
+          <table class="t" id="t-degree">
+            <tr><th>次数</th><th>训练误差</th><th>测试误差</th><th>最大系数</th></tr>
+            <tr data-d="1"><td class="lab">1</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+            <tr data-d="3" class="em"><td class="lab">3</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+            <tr data-d="9"><td class="lab">9</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+          </table>
+          <p class="fig-cap">测试误差 = 对真实函数的均方误差 + 噪声方差 $\sigma^2=0.0625$</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1.5 分钟 ｜ 点击 1 下</em></p>
+    <p><strong>要点</strong>　高次项高度相关，X<sup>⊤</sup>X 接近奇异，最小二乘的方差爆炸。</p>
+    <p><strong>讲稿</strong></p>
+    <p>先请大家想一想：次数越高训练误差越小，这是一定的，可为什么测试误差反而变大？</p>
+    <p><em>▶ 第 1 下</em>　看右边的表，9 次多项式训练误差最小，测试误差最大，最大的系数到了几百。原因在左边：最小二乘的方差是 σ² 乘以 X⊤X 的逆。高次项在 −1 到 1 上长得很像，X⊤X 接近奇异，求逆以后元素极大，系数互相抵消、方差极大。岭回归加上 λI，最小特征值至少是 λ，求逆就稳定了。</p>
+    <p><strong>过渡</strong>　同一个式子，可以从三个角度理解。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>表里的数怎么来的</strong>：同一批 12 个点，最小二乘拟合；测试误差在 [0, 1] 上取 400 个点对真实函数求均方误差，再加 σ² = 0.0625。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="三个视角">
+  <div class="deck-header"><span>第一部分 · 过拟合与正则化</span><span></span></div>
+  <h2 class="slide-title">理解岭回归的三个视角</h2>
+  <div class="slide-body tight">
+    <div class="ask"><p class="q">为什么偏偏惩罚系数的平方和？</p></div>
+    <div class="cards3 stretch">
+      <div class="card3" data-step="1">
+        <h4><small>视角一</small>优化</h4>
+        <ul>
+          <li>损失 + 惩罚，$\lambda$ 是两者的汇率</li>
+          <li>目标严格凸，解唯一
+            <div class="eqd">$$\hat w=(X^\top X+\lambda I)^{-1}X^\top y$$</div></li>
+          <li>$p>n$ 时依然可解</li>
+        </ul>
+      </div>
+      <div class="card3" data-step="2">
+        <h4><small>视角二</small>贝叶斯</h4>
+        <ul>
+          <li>似然 $y\mid w\sim N(Xw,\sigma^2I)$</li>
+          <li>先验 $w\sim N(0,\tau^2I)$</li>
+          <li>后验众数就是岭回归解
+            <div class="eqd">$$\lambda=\sigma^2/\tau^2$$</div></li>
+          <li>先验越集中，惩罚越强</li>
+        </ul>
+      </div>
+      <div class="card3" data-step="3">
+        <h4><small>视角三</small>几何</h4>
+        <ul>
+          <li>等价于带约束的最小二乘
+            <div class="eqd">$$\min_w\|y-Xw\|^2\ \ \text{s.t.}\ \|w\|^2\le t$$</div></li>
+          <li>$t$ 越小，$\lambda$ 越大</li>
+          <li>约束是一个球，解被拉向原点</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 2 分钟 ｜ 点击 3 下</em></p>
+    <p><strong>要点</strong>　优化、贝叶斯、几何三个视角说的是同一件事。</p>
+    <p><strong>讲稿</strong></p>
+    <p>为什么偏偏是平方和？换三个角度看。</p>
+    <p><em>▶ 第 1 下</em>　优化的角度：λ 是误差和系数大小之间的汇率。加上惩罚以后目标严格凸，解唯一，而且有闭式解，特征比样本多也能解。</p>
+    <p><em>▶ 第 2 下</em>　贝叶斯的角度：给系数一个均值为 0 的正态先验，后验众数正好就是岭回归的解，λ 等于噪声方差除以先验方差。先验越集中在 0 附近，惩罚越强。</p>
+    <p><em>▶ 第 3 下</em>　几何的角度：它等价于在一个球里找最小二乘解，球越小，λ 越大，解被拉向原点。</p>
+    <p><strong>过渡</strong>　第一部分讲完了。接下来用一道例题看清楚：收缩到底换来了什么。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>后验众数的推导</strong>：−log 后验 = ‖y − Xw‖²/(2σ²) + ‖w‖²/(2τ²) + 常数，乘以 2σ² 即得 λ = σ²/τ²。</p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 第二部分 ═══════════════════ -->
+<section class="slide slide--section" data-title="第二部分 岭回归的性质">
+  <p class="sec-no">第二部分</p>
+  <h2 class="sec-title">岭回归的性质</h2>
+  <p class="sec-sub">在最简单的设定下，把偏差和方差都算出来。</p>
+  <div class="sec-bar"></div>
+  <div class="sec-list"><span><i></i>回顾最小二乘</span><span><i></i>正交设计</span><span><i></i>偏差–方差权衡</span></div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>过渡页，约 15 秒</em></p>
+    <p><strong>要点</strong>　章节页，一句话带过。</p>
+    <p><strong>讲稿</strong></p>
+    <p>第二部分用一道例题，在最简单的设定下把偏差和方差都算出来。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="最小二乘的两个难点">
+  <div class="deck-header"><span>第二部分 · 岭回归的性质</span><span></span></div>
+  <h2 class="slide-title">最小二乘的两个难点</h2>
+  <div class="slide-body">
+    <div class="split w55">
+      <div class="col">
+        <ul class="b1">
+          <li><b>无偏</b>：$\E[\hat w]=w$，且在线性无偏估计中方差最小</li>
+          <li><b>但方差仍可能很大</b>：$\Var(\hat w)=\sigma^2(X^\top X)^{-1}$
+            <ul class="b2"><li>特征相关时 $X^\top X$ 的小特征值接近 0</li></ul></li>
+          <li><b>思路</b>：放弃无偏，换取更小的方差
+            <ul class="b2"><li>均方误差 = 偏差² + 方差，两者可以交换</li></ul></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="recall">
+          <h6><span class="rc">回顾</span>最小二乘</h6>
+          <div class="eqd">$$\hat w=\argmin_w\|y-Xw\|^2=(X^\top X)^{-1}X^\top y$$</div>
+          <p>要求 $X$ 列满秩；误差独立同方差时 $\Var(\hat w)=\sigma^2(X^\top X)^{-1}$</p>
+        </div>
+        <div class="rule"><span class="rk">难点一</span><span>特征高度相关时方差很大<br><small class="dimr">岭回归（本部分）</small></span></div>
+        <div class="rule"><span class="rk">难点二</span><span>特征多于样本时解不唯一<br><small class="dimr">岭回归、Lasso（第三部分）</small></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1 分钟</em></p>
+    <p><strong>要点</strong>　最小二乘无偏，但方差可能很大；岭回归用一点偏差换方差。</p>
+    <p><strong>讲稿</strong></p>
+    <p>先回顾右上角的最小二乘。它是无偏的，而且由高斯–马尔可夫定理，在所有线性无偏估计里方差最小。可“最小”不等于“小”：特征相关时，方差依然可以很大。</p>
+    <p>所以思路是放弃无偏。均方误差等于偏差平方加方差，只要方差降得比偏差平方涨得多，总误差就更小。</p>
+    <p><strong>过渡</strong>　这个交换到底划不划算？看一道例题。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="例题">
+  <div class="deck-header"><span>第二部分 · 岭回归的性质</span><span>示例题目</span></div>
+  <h2 class="slide-title">例题</h2>
+  <div class="slide-body">
+    <div class="split" style="grid-template-columns:1fr 520px; gap:40px">
+      <div class="col prob">
+        <p><b>设定</b>　线性模型 $y=Xw+\varepsilon$，$\varepsilon\sim N(0,\sigma^2I)$，设计矩阵列正交：</p>
+        <div class="eqd">$$X^\top X=I$$</div>
+        <p>记最小二乘解为 $\hat w^{\mathrm{LS}}$，岭回归解为 $\hat w_\lambda=(X^\top X+\lambda I)^{-1}X^\top y$。</p>
+        <ol class="qs">
+          <li>写出 $\hat w_\lambda$ 与 $\hat w^{\mathrm{LS}}$ 的关系。</li>
+          <li>求 $\hat w_\lambda$ 第 $j$ 个分量的偏差与方差。</li>
+          <li>$\lambda$ 满足什么条件时，岭回归第 $j$ 个分量的均方误差小于最小二乘？最优的 $\lambda$ 是多少？</li>
+        </ol>
+      </div>
+      <div class="col">
+        <div class="eq acc-eq"><span class="lbl">列正交时</span>$\hat w^{\mathrm{LS}}=X^\top y\sim N(w,\ \sigma^2 I)$</div>
+        <div class="rule"><span class="rk">提示</span><span>均方误差 = 偏差² + 方差</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1 分钟</em></p>
+    <p><strong>要点</strong>　读懂设定：列正交时一切都能算出闭式解。</p>
+    <p><strong>讲稿</strong></p>
+    <p>给大家一点时间读题。设计矩阵列正交，最小二乘解就是 X⊤y，各分量独立、方差都是 σ²。三个小问一条线：先找关系，再算偏差和方差，最后比较均方误差。</p>
+    <p><strong>过渡</strong>　第 (1) 问代进去就出来了。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="例题解答">
+  <div class="deck-header"><span>第二部分 · 岭回归的性质</span><span>示例题目</span></div>
+  <h2 class="slide-title">偏差与方差</h2>
+  <div class="slide-body">
+    <div class="ask"><p class="q"><span class="qn">(1)–(3)</span>列正交设计下，比较岭回归与最小二乘的均方误差。</p></div>
+    <div class="split w55">
+      <div class="col">
+        <ul class="b1">
+          <li data-step="1"><b>(1)</b> 代入 $X^\top X=I$：$\hat w_\lambda=\dfrac{1}{1+\lambda}\,\hat w^{\mathrm{LS}}$，每个分量等比例收缩</li>
+          <li data-step="2"><b>(2)</b> 偏差为 $-\dfrac{\lambda}{1+\lambda}w_j$，方差为 $\dfrac{\sigma^2}{(1+\lambda)^2}$</li>
+          <li data-step="3"><b>(3)</b> 均方误差
+            <div class="eqd">$$\mathrm{MSE}_j(\lambda)=\frac{\lambda^2w_j^2+\sigma^2}{(1+\lambda)^2}\ \lt\ \sigma^2\iff\lambda\,(w_j^2-\sigma^2)\lt2\sigma^2$$</div>
+            <ul class="b2">
+              <li>$w_j^2\le\sigma^2$ 时，任意 $\lambda>0$ 都更好</li>
+              <li>否则要求 $\lambda\lt2\sigma^2/(w_j^2-\sigma^2)$</li>
+              <li>求导得最优 $\lambda^*=\sigma^2/w_j^2$：信号越弱，收缩越多</li>
+            </ul></li>
+        </ul>
+      </div>
+      <div class="col" data-step="3">
+        <div class="fig">
+          <h5>单个分量的均方误差（$w_j^2=1$，$\sigma^2=0.5$）</h5>
+          <svg id="f-mse1d" viewBox="0 0 550 300"></svg>
+          <p class="fig-cap">$0\lt\lambda\lt2$ 时岭回归更好，$\lambda^*=0.5$ 时最好</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 2 分钟 ｜ 点击 3 下</em></p>
+    <p><strong>要点</strong>　小一点的 λ 总能让均方误差下降；最优 λ 等于噪声与信号之比。</p>
+    <p><strong>讲稿</strong></p>
+    <p>大家可以先自己算十几秒。</p>
+    <p><em>▶ 第 1 下</em>　X⊤X 是单位阵，求逆只剩 1/(1 + λ)，所以岭回归就是把最小二乘解整体缩小。</p>
+    <p><em>▶ 第 2 下</em>　期望是 w/(1 + λ)，偏差是负的 λ/(1 + λ) 倍 w，总是拉向 0；方差除以 (1 + λ)²。</p>
+    <p><em>▶ 第 3 下</em>　两者合起来就是均方误差。和 σ² 比较，化简后条件是 λ(w² − σ²) &lt; 2σ²。看右图：λ 在 0 到 2 之间，蓝色曲线都在虚线下面。最优的 λ 是 σ²/w²：信号相对噪声越弱，越应该多收缩。</p>
+    <p><strong>过渡</strong>　可实际中 w 未知，λ 怎么选？</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>化简过程</strong>：λ²w² + σ² &lt; σ²(1 + λ)² ⇔ λ²w² &lt; σ²(2λ + λ²) ⇔ λw² &lt; σ²(2 + λ)。</p>
+    <p>· <strong>最优 λ 处的误差</strong>：λ* = 0.5 时 MSE = (0.25 + 0.5)/2.25 ≈ 0.33，比 σ² = 0.5 小三分之一。</p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 第三部分 ═══════════════════ -->
+<section class="slide" data-title="选择 λ" data-pdf="fit=small | fit=opt | fit=large">
+  <div class="deck-header"><span>第三部分 · 实践中的选择</span><span></span></div>
+  <h2 class="slide-title">选择 $\lambda$</h2>
+  <div class="slide-body tight">
+    <div class="split" style="grid-template-columns:minmax(0,1fr) 640px; gap:40px">
+      <div class="col">
+        <ul class="b1">
+          <li><b>太小</b>：几乎就是最小二乘，曲线穿过噪声</li>
+          <li><b>太大</b>：系数都被压向 0，只剩截距</li>
+          <li><b>交叉验证</b>：把数据分成 $K$ 份，轮流留一份做验证
+            <ul class="b2"><li>在一组对数等距的 $\lambda$ 上比较验证误差</li>
+              <li>取验证误差最小的 $\lambda$，再用全部数据重新拟合</li></ul></li>
+          <li data-step="1"><b>一倍标准误规则</b>：在最小值一倍标准误以内，取最大的 $\lambda$
+            <ul class="b3"><li>误差差不多时选更简单的模型</li></ul></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig">
+          <h5>拖动 $\lambda$，观察拟合曲线与两种误差</h5>
+          <svg id="d-fit" viewBox="0 0 590 250"></svg>
+          <div class="demo-ctl">
+            <label>$\lambda$</label><input type="range" id="d-lam" min="-8" max="2" step="0.05" value="-2"><output id="d-lam-o"></output>
+          </div>
+          <div class="meter" style="margin-top:14px">
+            <span class="nm">训练误差</span><span class="bar"><i id="d-btr" style="background:var(--c1)"></i></span><span class="v" id="d-tr"></span>
+            <span class="nm">测试误差</span><span class="bar"><i id="d-bte" style="background:var(--c2)"></i></span><span class="v" id="d-te"></span>
+          </div>
+          <div class="btns" id="d-btns" style="margin-top:14px; justify-content:center">
+            <button class="btn" id="d-small">$\lambda$ 很小</button>
+            <button class="btn" id="d-opt">最优 $\lambda$</button>
+            <button class="btn" id="d-large">$\lambda$ 很大</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 2 分钟 ｜ 点击 1 下</em></p>
+    <p><strong>要点</strong>　λ 太小过拟合、太大欠拟合；实际中用交叉验证选。</p>
+    <p><strong>讲稿</strong></p>
+    <p>这一页边演示边讲。先点“λ 很小”：曲线穿过每个点，训练误差很小，测试误差很大。再点“λ 很大”：系数全被压扁，曲线几乎是一条水平线，两种误差都大。最后点“最优 λ”：测试误差最小。也可以拖动滑块自己试。</p>
+    <p>实际中不知道真实函数，测试误差算不出来，就用交叉验证代替：轮流留出一份数据当验证集，在一组 λ 上比较平均的验证误差。</p>
+    <p><em>▶ 第 1 下</em>　还有一个常用的经验：误差差不多时选更简单的模型，在最小值一倍标准误以内取最大的 λ。</p>
+    <p><strong>过渡</strong>　最后把岭回归和最小二乘、Lasso 放在一起比较。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>演示的数值</strong>：读数条满格对应误差 0.5，超过不再变长，以右边的数字为准。测试误差 = 对真实函数的均方误差 + σ²，最小约为 σ² 的 1.1 到 1.3 倍。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="与其他方法比较">
+  <div class="deck-header"><span>第三部分 · 实践中的选择</span><span></span></div>
+  <h2 class="slide-title">与其他方法比较</h2>
+  <div class="slide-body">
+    <div class="split w55">
+      <div class="col">
+        <table class="t">
+          <tr><th style="width:30%">性质</th><th>最小二乘</th><th>岭回归</th><th>Lasso</th></tr>
+          <tr><td class="l">闭式解</td><td class="up">是</td><td class="up">是</td><td class="dn">否</td></tr>
+          <tr><td class="l">稀疏解</td><td class="dn">否</td><td class="dn">否</td><td class="up">是</td></tr>
+          <tr><td class="l">$p&gt;n$ 时可用</td><td class="dn">否</td><td class="up">是</td><td class="up">是</td></tr>
+          <tr class="hl"><td class="l">相关特征的系数稳定</td><td class="dn">否</td><td class="up">是</td><td class="dn">否</td></tr>
+        </table>
+        <ul class="b1">
+          <li><b>Lasso</b>：惩罚 $\lambda\|w\|_1$，能把部分系数压到 0<span class="dimr">（变量选择）</span></li>
+          <li><b>弹性网</b>：两种惩罚都加，兼顾稀疏与稳定</li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig">
+          <h5>系数随 $\lambda$ 收缩（9 次多项式）</h5>
+          <svg id="f-path" viewBox="0 0 550 330"></svg>
+        </div>
+      </div>
+    </div>
+    <div class="keyline" style="text-align:center">岭回归<b>收缩</b>系数，Lasso <b>选择</b>变量</div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1.5 分钟</em></p>
+    <p><strong>要点</strong>　岭回归稳定但不稀疏；需要挑变量时用 Lasso 或弹性网。</p>
+    <p><strong>讲稿</strong></p>
+    <p>表格从四个方面比较。岭回归有闭式解，特征多于样本也能用，相关特征的系数也稳定；但它只收缩、不归零，得不到稀疏解。Lasso 换成绝对值惩罚，能把一部分系数压到 0，相当于自动挑变量；代价是相关的特征里它会随意留下一个。</p>
+    <p>右图是 9 个系数随 λ 的变化：λ 增大，所有系数一起向 0 收缩，但都不会恰好等于 0。</p>
+    <p><strong>过渡</strong>　最后总结一下。</p>
+    <p><strong>备查</strong></p>
+    <p>· <strong>图的纵轴</strong>：超出 ±3.2 的部分被截掉；λ 很小时高次项系数在几十到上千之间。</p>
+  </div>
+</section>
+
+<section class="slide" data-title="总结">
+  <h2 class="slide-title">总结</h2>
+  <div class="slide-body roomy">
+    <div class="chain">
+      <div class="chain-box"><span class="t">过拟合</span><span class="d">系数大、方差大</span></div>
+      <div class="chain-arrow">→</div>
+      <div class="chain-box"><span class="t">加惩罚</span><span class="d">$\lambda\|w\|^2$</span></div>
+      <div class="chain-arrow">→</div>
+      <div class="chain-box"><span class="t">收缩</span><span class="d">偏差换方差</span></div>
+      <div class="chain-arrow">→</div>
+      <div class="chain-box em"><span class="t">选 $\lambda$</span><span class="d">交叉验证</span></div>
+    </div>
+    <div class="cards3">
+      <div class="card3">
+        <h4><small>原理</small>为什么惩罚</h4>
+        <ul><li>高次项相关，最小二乘方差大</li><li>加 $\lambda I$ 后求逆稳定</li><li>等价于正态先验与球形约束</li></ul>
+      </div>
+      <div class="card3">
+        <h4><small>性质</small>偏差与方差</h4>
+        <ul><li>列正交时整体缩小 $1/(1+\lambda)$</li><li>小的 $\lambda$ 总能降低均方误差</li><li>最优 $\lambda^*=\sigma^2/w^2$</li></ul>
+      </div>
+      <div class="card3">
+        <h4><small>实践</small>如何使用</h4>
+        <ul><li>交叉验证选 $\lambda$</li><li>需要挑变量时用 Lasso</li><li>两者兼顾时用弹性网</li></ul>
+      </div>
+    </div>
+    <div class="two">
+      <div class="rule"><span class="rk">一个公式</span><span>$(X^\top X+\lambda I)^{-1}X^\top y$<small class="dimr">闭式解</small></span></div>
+      <div class="rule"><span class="rk">一个权衡</span><span>偏差² + 方差<small class="dimr">收缩的代价与收益</small></span></div>
+    </div>
+    <p class="ref">参考：Hastie, Tibshirani &amp; Friedman, <i>The Elements of Statistical Learning</i>, 第 3 章；Hoerl &amp; Kennard (1970), <i>Ridge Regression</i></p>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>约 1 分钟</em></p>
+    <p><strong>要点</strong>　一条主线，加上一个公式和一个权衡。</p>
+    <p><strong>讲稿</strong></p>
+    <p>回到开头的三个问题。为什么惩罚：高次项相关，最小二乘的方差太大。惩罚以后：系数整体收缩，用一点偏差换来更小的方差。λ 怎么选：交叉验证。</p>
+    <p>谢谢大家，欢迎提问。</p>
+    <p><em>讲到这里结束，停在这一页；再往后是附录。</em></p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 附录 ═══════════════════ -->
+<section class="slide" data-title="附录 有效自由度">
+  <div class="deck-header"><span>附录</span><span></span></div>
+  <h2 class="slide-title">有效自由度</h2>
+  <div class="slide-body">
+    <ul class="b1">
+      <li><b>定义</b>：岭回归的拟合值是 $y$ 的线性函数 $\hat y=H_\lambda y$，有效自由度为
+        <div class="eqd">$$\mathrm{df}(\lambda)=\operatorname{tr}H_\lambda=\sum_{j=1}^{p}\frac{d_j^2}{d_j^2+\lambda}$$</div>
+        <ul class="b2"><li>$d_j$ 为 $X$ 的奇异值；$\lambda=0$ 时为 $p$，$\lambda\to\infty$ 时趋于 0</li></ul></li>
+      <li><b>用途</b>：横轴换成 $\mathrm{df}(\lambda)$，不同数据集的系数路径可以直接比较</li>
+    </ul>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number"></span></div>
+  <div class="notes">
+    <p><em>附录，不计入讲课时间</em></p>
+    <p><strong>要点</strong>　λ 不直观，换成有效自由度更好比较。有人问到再翻到这里。</p>
+    <p><strong>讲稿</strong></p>
+    <p>λ 的大小和数据的尺度有关，不好直接比较。岭回归的拟合值是 y 的线性函数，帽子矩阵的迹就是有效自由度：λ 为 0 时等于参数个数，λ 越大越接近 0。</p>
+  </div>
+</section>
+
+<div class="progress-bar"><span></span></div>
+</div>
+
+<script>
+  window.__STILL = /[?&]still=1/.test(location.search);
+  if (window.__STILL) document.documentElement.setAttribute('data-still','');
+</script>
+<script src="assets/katex/katex.min.js"></script>
+<script src="assets/katex/auto-render.min.js"></script>
+<script>
+  renderMathInElement(document.querySelector('.deck'), {
+    delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }],
+    macros: { '\\E': '\\mathbb{E}', '\\Var': '\\operatorname{Var}', '\\Cov': '\\operatorname{Cov}',
+              '\\argmin': '\\operatorname*{arg\\,min}', '\\argmax': '\\operatorname*{arg\\,max}' },
+    ignoredClasses: ['notes'],
+    throwOnError: false
+  });
+</script>
+<script src="assets/runtime.js"></script>
+<script src="assets/plot.js"></script>
+<script src="assets/demos.js"></script>
+<script src="assets/showcase.js"></script>
+<script src="assets/audit.js"></script>
+</body>
+</html>
