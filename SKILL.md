@@ -1,6 +1,6 @@
 ---
 name: html-ppt-scorpio
-description: 制作高标准的 HTML 演示文稿（16:9 静态网页幻灯片，离线可用，KaTeX 公式，逐步出现，交互演示，演讲者备注，一键导出 PDF），适用于课件、讲座、学术报告、组会、小组汇报、项目报告、答辩、讲题等一切需要“讲给别人听”的幻灯片。只要用户要做或要改 PPT、幻灯片、slides、deck、课件、讲稿、汇报材料、presentation，或者要把讲义、论文、题目、代码结果整理成可以放映的页面，就使用这个 skill，即使没有提到 HTML；修改用这个 skill 做出的课件（目录里有 index.html 和 assets/runtime.js、页面是 .deck > section.slide）时也使用。
+description: 制作 HTML 演示文稿（16:9 静态网页幻灯片，离线可用，KaTeX 公式，逐步出现，交互演示，演讲者备注，一键导出 PDF），适用于课件、讲座、学术报告、组会、小组汇报、项目报告、答辩、讲题等一切需要“讲给别人听”的幻灯片。只要用户要做或要改 PPT、幻灯片、slides、deck、课件、讲稿、汇报材料、presentation，或者要把讲义、论文、题目、代码结果整理成可以放映的页面，就使用这个 skill，即使没有提到 HTML；修改用这个 skill 做出的课件（目录里有 index.html 和 assets/runtime.js、页面是 .deck > section.slide）时也使用。
 ---
 
 # html-ppt-scorpio
@@ -14,7 +14,7 @@ description: 制作高标准的 HTML 演示文稿（16:9 静态网页幻灯片�
 1. **弄清任务**：主题、听众背景、场合、时长 / 页数、日期、署名、主色。有合理默认值就直接用并说明，只问无法推断的问题。先读用户给的材料，数字和结论以材料为准。
 2. **新建课件**：
    ```bash
-   python scripts/new_deck.py <目录> --title "标题" --subtitle "从**A**到**B**" \
+   python scripts/new_deck.py <目录> --title "标题" --subtitle "副标题" \
           --author 姓名 --affiliation "单位" --date 2026.01.01 --accent sky
    ```
    得到骨架 `index.html`、样式、绘图与交互工具、本课件的 `CLAUDE.md`。

@@ -1,7 +1,7 @@
 """新建课件：复制模板，填好标题、署名、日期，并按主色生成一族配色。
 
 用法：
-  python new_deck.py <新课件目录> --title "标题" [--subtitle "从**A**到**B**"]
+  python new_deck.py <新课件目录> --title "标题" [--subtitle "副标题"]
                      [--author 姓名] [--affiliation "单位 专业"] [--date 2026.01.01]
                      [--accent sky|blue|indigo|teal|emerald|violet|rose|amber|#RRGGBB] [--logo logo.png]
                      [--short 页眉用的短标题]

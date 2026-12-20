@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guidance for Claude Code when working on this deck. Built with the html-ppt-scorpio skill: its SKILL.md and references/ hold the general standards; this file only records what is specific to this deck. Keep it current whenever slides change.
+Guidance for AI assistants working on this deck. Built with the html-ppt-scorpio skill: its SKILL.md and references/ hold the general standards; this file only records what is specific to this deck. Keep it current whenever slides change.
 
 ## What this is
 

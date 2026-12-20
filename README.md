@@ -1,10 +1,8 @@
 # html-ppt-scorpio
 
-一个 [Claude Code](https://claude.com/claude-code) skill：让 AI 做出**经得起逐页审阅**的 HTML 演示文稿——课件、讲座、学术报告、组会、小组汇报、项目报告、答辩。
+一个用来制作 HTML 演示文稿的 skill：课件、讲座、学术报告、组会、小组汇报、项目报告、答辩。
 
-本仓库在 [html-ppt-scorpio](https://github.com/Scorpioyyy/html-ppt-scorpio) 的基础上附带一份完整定稿的参考课件（`examples/`），供 AI 对照质量标准。两者的 skill 内容相同，任选其一安装。
-
-![组件示例课件的四页](docs/preview.png)
+![示例页面](docs/preview.png)
 
 ## 它解决什么问题
 
@@ -25,16 +23,18 @@
 
 ## 安装
 
+把仓库放进所用 AI 工具的 skills 目录，例如：
+
 ```bash
 git clone https://github.com/Scorpioyyy/html-ppt-scorpio-with-case.git ~/.claude/skills/html-ppt-scorpio
 ```
 
 需要 Python 3 和本机的 Chrome / Edge / Chromium；导出 PDF 还需要 `pip install pillow pypdf`。
 
-安装后直接对 Claude 说“帮我做一份关于……的课件 / 汇报 PPT”即可。也可以手动使用脚本：
+安装后直接让 AI 助手“做一份关于……的课件 / 汇报 PPT”即可。脚本也可以单独使用：
 
 ```bash
-python scripts/new_deck.py my-talk --title "标题" --subtitle "从**A**到**B**" --accent teal
+python scripts/new_deck.py my-talk --title "标题" --subtitle "副标题" --accent teal
 python scripts/audit.py my-talk
 python scripts/export_pdf.py my-talk my-talk/slides.pdf
 ```
