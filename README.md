@@ -2,6 +2,8 @@
 
 一个 [Claude Code](https://claude.com/claude-code) skill：让 AI 做出**经得起逐页审阅**的 HTML 演示文稿——课件、讲座、学术报告、组会、小组汇报、项目报告、答辩。
 
+本仓库在 [html-ppt-scorpio](https://github.com/Scorpioyyy/html-ppt-scorpio) 的基础上附带一份完整定稿的参考课件（`examples/`），供 AI 对照质量标准。两者的 skill 内容相同，任选其一安装。
+
 ![组件示例课件的四页](docs/preview.png)
 
 ## 它解决什么问题
@@ -24,7 +26,7 @@
 ## 安装
 
 ```bash
-git clone https://github.com/Scorpioyyy/html-ppt-scorpio.git ~/.claude/skills/html-ppt-scorpio
+git clone https://github.com/Scorpioyyy/html-ppt-scorpio-with-case.git ~/.claude/skills/html-ppt-scorpio
 ```
 
 需要 Python 3 和本机的 Chrome / Edge / Chromium；导出 PDF 还需要 `pip install pillow pypdf`。
